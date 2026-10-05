@@ -17,7 +17,7 @@ class_name CylinderTrack
 
 @export var roll_speed: float = 0.25
 @export var shift_speed: float = 5.0
-@export var shift_limit: float = 30.0
+@export var shift_limit: float = 25.0
 
 var _start_x: float = 0.0
 var _base_roll_speed: float = 0.0

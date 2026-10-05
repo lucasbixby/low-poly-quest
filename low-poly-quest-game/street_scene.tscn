@@ -2,7 +2,9 @@
 
 [ext_resource type="Script" uid="uid://n361cpoj8pmm" path="res://character_body_3d.gd" id="1_00eth"]
 [ext_resource type="Script" uid="uid://f51e778ufbwr" path="res://moving-ground.gd" id="1_xfw5b"]
+[ext_resource type="PackedScene" uid="uid://c7o1myynqny5o" path="res://assets/world/left_side_houses.glb" id="3_ul6q7"]
 [ext_resource type="PackedScene" uid="uid://dft4ylwjyhobm" path="res://assets/world/videogame_cylinder_road.glb" id="3_v0kx1"]
+[ext_resource type="PackedScene" uid="uid://g8hwod4fcskv" path="res://assets/world/right_side_houses.glb" id="4_rreg6"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_00eth"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -35,8 +37,6 @@ radius = 40.9
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_vxbe5"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_c1ijd"]
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_c1ijd"]
 
 [node name="Node3D" type="Node3D" unique_id=871297987]
 
@@ -80,6 +80,12 @@ transform = Transform3D(0.99999994, 0, 0, 2.2737368e-13, 1.0000001, 0, 0, 0, 0.9
 visible = false
 mesh = SubResource("CylinderMesh_a1vod")
 
+[node name="left_side_houses" parent="StaticBody3D" unique_id=1304203326 instance=ExtResource("3_ul6q7")]
+transform = Transform3D(-2.491549e-07, 0, -5.7, 0, 5.7, 0, 5.7, 0, -2.491549e-07, 11, 0, 0)
+
+[node name="right_side_houses" parent="StaticBody3D" unique_id=719496194 instance=ExtResource("4_rreg6")]
+transform = Transform3D(-2.491549e-07, 0, -5.7, 0, 5.7, 0, 5.7, 0, -2.491549e-07, -11, 0, 0)
+
 [node name="CharacterBody3D" type="CharacterBody3D" parent="." unique_id=1442652321 node_paths=PackedStringArray("cylinder_track")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 41.134, 0)
 script = ExtResource("1_00eth")
@@ -92,14 +98,10 @@ shape = SubResource("CapsuleShape3D_vxbe5")
 mesh = SubResource("CapsuleMesh_vxbe5")
 
 [node name="Camera3D" type="Camera3D" parent="CharacterBody3D" unique_id=2092527440]
-transform = Transform3D(1, 0, 0, 0, 0.85086197, 0.5253893, 0, -0.5253893, 0.85086197, 0, 2.0674438, 3.356153)
+transform = Transform3D(1, 0, 0, 0, 0.85086197, 0.5253893, 0, -0.5253893, 0.85086197, 0, 4.1674423, 4.5561533)
 fov = 74.0
 
 [node name="ObstacleArea" type="Area3D" parent="CharacterBody3D" unique_id=1456712222]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="CharacterBody3D/ObstacleArea" unique_id=1961395379]
 shape = SubResource("CapsuleShape3D_c1ijd")
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=2058749123]
-transform = Transform3D(10.269118, 0, 0, 0, 10.269118, 0, 0, 0, 10.269118, 0, 43.637653, -50.485497)
-mesh = SubResource("CylinderMesh_c1ijd")
