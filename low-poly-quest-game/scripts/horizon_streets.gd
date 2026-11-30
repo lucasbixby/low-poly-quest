@@ -364,3 +364,10 @@ func _pick(side: int, slot: int, candidates: Array) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([random_seed, side, slot])
 	return candidates[rng.randi_range(0, candidates.size() - 1)]
+
+func _exit_tree() -> void:
+	# Templates are kept outside the scene tree, so free them by hand.
+	for template in _house_templates:
+		if is_instance_valid(template.node):
+			template.node.free()
+	_house_templates.clear()
