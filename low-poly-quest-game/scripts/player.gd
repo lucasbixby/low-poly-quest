@@ -74,7 +74,25 @@ extends CharacterBody3D
 @export var min_pitch_deg: float = -80.0
 @export var max_pitch_deg: float = 80.0
 
-@onready var camera: Camera3D = $Camera3D
+## Third-person camera collision. The camera sits camera_distance
+## behind a pivot at the player's head (the CameraArm node; pitch is
+## applied to it, yaw to the body). Every frame a small bundle of rays
+## is cast from the pivot toward the camera; if a wall or the ground is
+## in the way, the camera is pulled in in front of it, so it can't
+## phase through houses. It snaps in instantly and eases back out.
+##   camera_collision_mask: layers that block the camera (1 = road and
+##     sidewalks, 2 = house walls).
+##   camera_radius: how far the camera keeps from any surface (also
+##     the spread of the ray bundle, so thin gaps don't let it through).
+##   camera_return_speed: how fast (m/s) it slides back out once clear.
+@export var camera_distance: float = 5.355
+@export_flags_3d_physics var camera_collision_mask: int = 3
+@export var camera_radius: float = 0.3
+@export var camera_min_distance: float = 0.4
+@export var camera_return_speed: float = 8.0
+
+@onready var camera_arm: Node3D = $CameraArm
+@onready var camera: Camera3D = $CameraArm/Camera3D
 
 var _origin_x: float = 0.0
 var _origin_z: float = 0.0
@@ -90,11 +108,15 @@ var _sprinting: bool = false
 ## Distance from the track's axis to the ground under the player,
 ## refreshed every grounded frame and kept while airborne.
 var _surface_radius: float = -1.0
+var _camera_current_distance: float = 0.0
 
 func _ready() -> void:
 	# height = gravity * air_time^2 / 8, velocity = 4 * height / air_time
 	_gravity = 8.0 * jump_height / (jump_air_time * jump_air_time)
 	_jump_velocity = 4.0 * jump_height / jump_air_time
+
+	_pitch = camera_arm.rotation.x
+	_camera_current_distance = camera_distance
 
 	_origin_x = global_position.x
 	_origin_z = global_position.z
@@ -118,7 +140,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		_pitch = clamp(_pitch - event.relative.y * mouse_sensitivity,
 			deg_to_rad(min_pitch_deg), deg_to_rad(max_pitch_deg))
-		camera.rotation.x = _pitch
+		camera_arm.rotation.x = _pitch
 
 func _physics_process(delta: float) -> void:
 	if cylinder_track == null:
@@ -197,6 +219,33 @@ func _physics_process(delta: float) -> void:
 	global_position.x = _origin_x
 	global_position.z = _origin_z
 
+func _process(delta: float) -> void:
+	_update_camera_collision(delta)
+
+func _update_camera_collision(delta: float) -> void:
+	var pivot := camera_arm.global_transform
+	var back := pivot.basis.z.normalized()
+	var right := pivot.basis.x.normalized()
+	var up := pivot.basis.y.normalized()
+	var space := get_world_3d().direct_space_state
+	var allowed := camera_distance
+	# Center ray plus four offset by camera_radius, so the camera acts
+	# like a small ball rather than a single point.
+	for offset in [Vector3.ZERO, right, -right, up, -up]:
+		var start: Vector3 = pivot.origin + offset * camera_radius
+		var end: Vector3 = start + back * (camera_distance + camera_radius)
+		var query := PhysicsRayQueryParameters3D.create(start, end, camera_collision_mask, [get_rid()])
+		query.hit_back_faces = true
+		var hit := space.intersect_ray(query)
+		if not hit.is_empty():
+			allowed = minf(allowed, start.distance_to(hit.position) - camera_radius)
+	allowed = clampf(allowed, camera_min_distance, camera_distance)
+	if allowed < _camera_current_distance:
+		_camera_current_distance = allowed
+	else:
+		_camera_current_distance = move_toward(_camera_current_distance, allowed, camera_return_speed * delta)
+	camera.position = Vector3(0.0, 0.0, _camera_current_distance)
+
 func _raycast_ground() -> Dictionary:
 	# Anchored to the track's own (never-moving) Y rather than the
 	# player's current Y, so this stays reliable even mid-fall.
@@ -204,7 +253,10 @@ func _raycast_ground() -> Dictionary:
 	var from := Vector3(_origin_x, anchor_y + ground_search_up, _origin_z)
 	var to := Vector3(_origin_x, anchor_y - ground_search_down, _origin_z)
 	var query := PhysicsRayQueryParameters3D.create(from, to)
-	query.exclude = [self]
+	query.exclude = [get_rid()]
+	# Only the walkable track (layer 1). House walls live on layer 2 so
+	# the camera bumps into them but you never "stand" on a roof.
+	query.collision_mask = 1
 	var result := get_world_3d().direct_space_state.intersect_ray(query)
 	if result.is_empty():
 		return {"hit": false, "y": 0.0, "radius": -1.0}

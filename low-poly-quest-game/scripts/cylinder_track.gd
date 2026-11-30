@@ -24,17 +24,60 @@ class_name CylinderTrack
 ## going across the street feels the same as going down it.
 @export var move_speed: float = 10.0
 @export var sprint_bonus: float = 6.0
-@export var shift_limit: float = 25.0
+## How far you can walk sideways from the middle of the road. 24.25
+## keeps the player (and the camera pivot) just clear of the house
+## fronts; at 25 you were already half inside the left-hand houses.
+@export var shift_limit: float = 24.25
 
 ## Fallback radius used until the player reports the real one (the
 ## road collision cylinder is 40 m).
 @export var default_radius: float = 40.0
+
+## Imported models (the house rows) that should block the camera.
+## On start, a collision shape is built from every mesh under each of
+## these, on physics layer 2 ("walls"), so a Blender re-export picks up
+## new geometry automatically. Layer 2 is separate from the road on
+## purpose: the player's ground check only looks at layer 1.
+@export var wall_roots: Array[NodePath] = []
+@export_flags_3d_physics var wall_collision_layer: int = 2
 
 var _start_x: float = 0.0
 var _sprinting: bool = false
 
 func _ready() -> void:
 	_start_x = position.x
+	_build_wall_collision()
+
+func _build_wall_collision() -> void:
+	if wall_roots.is_empty():
+		return
+	var body := StaticBody3D.new()
+	body.name = "WallCollision"
+	body.collision_layer = wall_collision_layer
+	body.collision_mask = 0
+	add_child(body)
+	for path in wall_roots:
+		var root := get_node_or_null(path) as Node3D
+		if root == null:
+			push_warning("CylinderTrack: wall root %s not found." % path)
+			continue
+		for mesh_instance: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+			if mesh_instance.mesh == null:
+				continue
+			# Bake the mesh's track-local transform (including the 5.7x
+			# import scale) into the triangles, since physics shapes don't
+			# like scaled CollisionShape3D nodes.
+			var xform := global_transform.affine_inverse() * mesh_instance.global_transform
+			var faces := mesh_instance.mesh.get_faces()
+			for i in faces.size():
+				faces[i] = xform * faces[i]
+			var concave := ConcavePolygonShape3D.new()
+			concave.set_faces(faces)
+			# Blender faces can point either way; collide from both sides.
+			concave.backface_collision = true
+			var shape := CollisionShape3D.new()
+			shape.shape = concave
+			body.add_child(shape)
 
 ## Call with true while sprint is held, false otherwise.
 func set_sprinting(active: bool) -> void:
