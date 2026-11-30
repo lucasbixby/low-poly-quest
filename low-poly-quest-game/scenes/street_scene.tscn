@@ -51,6 +51,7 @@ shadow_enabled = true
 [node name="CylinderTrack" type="AnimatableBody3D" parent="." unique_id=1918918546]
 sync_to_physics = false
 script = ExtResource("1_xfw5b")
+wall_roots = [NodePath("left_side_houses"), NodePath("right_side_houses")]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="CylinderTrack" unique_id=122826540]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
@@ -101,8 +102,11 @@ shape = SubResource("CapsuleShape3D_vxbe5")
 [node name="MeshInstance3D" type="MeshInstance3D" parent="CharacterBody3D/CollisionShape3D" unique_id=530940185]
 mesh = SubResource("CapsuleMesh_vxbe5")
 
-[node name="Camera3D" type="Camera3D" parent="CharacterBody3D" unique_id=2092527440]
-transform = Transform3D(1, 0, 0, 0, 0.85086197, 0.5253893, 0, -0.5253893, 0.85086197, 0, 4.1674423, 4.5561533)
+[node name="CameraArm" type="Node3D" parent="CharacterBody3D"]
+transform = Transform3D(1, 0, 0, 0, 0.85086197, 0.5253893, 0, -0.5253893, 0.85086197, 0, 1.354, 0)
+
+[node name="Camera3D" type="Camera3D" parent="CharacterBody3D/CameraArm" unique_id=2092527440]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.355)
 fov = 74.0
 
 [node name="ObstacleArea" type="Area3D" parent="CharacterBody3D" unique_id=1456712222]
