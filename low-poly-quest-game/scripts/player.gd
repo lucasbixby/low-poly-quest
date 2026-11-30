@@ -45,6 +45,19 @@ extends CharacterBody3D
 @export var jump_cut_multiplier: float = 2.5
 @export var max_fall_speed: float = 30.0
 
+## Movement momentum. Your movement direction/speed is a velocity that
+## eases toward what you're pressing instead of snapping to it. On the
+## ground it reacts quickly; in the air you mostly keep what you had at
+## takeoff, so a running jump carries you forward instead of dropping
+## straight down.
+##   ground_acceleration / ground_deceleration: how fast (per second,
+##     0..1 of full speed) you speed up / slow down on the ground.
+##   air_control: how fast you can change that velocity while airborne.
+##     0 = fully committed to the takeoff direction, higher = more steering.
+@export var ground_acceleration: float = 8.0
+@export var ground_deceleration: float = 10.0
+@export var air_control: float = 0.8
+
 ## How far above/below the track to search for ground. Should
 ## comfortably cover the tallest and lowest points your track geometry
 ## can ever reach (curbs included).
@@ -72,6 +85,8 @@ var _jump_velocity: float = 0.0
 var _vertical_speed: float = 0.0
 var _is_airborne: bool = false
 var _jump_buffer_timer: float = 0.0
+var _move_velocity: Vector3 = Vector3.ZERO
+var _sprinting: bool = false
 
 func _ready() -> void:
 	# height = gravity * air_time^2 / 8, velocity = 4 * height / air_time
@@ -117,11 +132,25 @@ func _physics_process(delta: float) -> void:
 	var local_dir := Vector3(input_vec.x, 0.0, -input_vec.y)
 	var world_dir: Vector3 = global_transform.basis * local_dir
 
-	var sprinting := Input.is_action_pressed("sprint") and Input.is_action_pressed("forward")
-	cylinder_track.set_sprinting(sprinting)
+	# Sprint is only decided on the ground; mid-air you keep whatever
+	# speed you took off with.
+	if not _is_airborne:
+		_sprinting = Input.is_action_pressed("sprint") and Input.is_action_pressed("forward")
+	cylinder_track.set_sprinting(_sprinting)
 
-	cylinder_track.roll(world_dir.z, delta)
-	cylinder_track.shift(world_dir.x, delta)
+	# Ease the movement velocity toward the input direction. In world
+	# space, so turning the camera mid-jump doesn't redirect momentum.
+	var rate: float
+	if _is_airborne:
+		rate = air_control
+	elif world_dir.length_squared() > 0.0:
+		rate = ground_acceleration
+	else:
+		rate = ground_deceleration
+	_move_velocity = _move_velocity.move_toward(world_dir, rate * delta)
+
+	cylinder_track.roll(_move_velocity.z, delta)
+	cylinder_track.shift(_move_velocity.x, delta)
 
 	# Captured here, unconditionally, so a press is never lost just
 	# because this exact frame's raycast happened to miss the ground.
