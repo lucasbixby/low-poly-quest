@@ -40,6 +40,11 @@ class_name CylinderTrack
 ## purpose: the player's ground check only looks at layer 1.
 @export var wall_roots: Array[NodePath] = []
 @export_flags_3d_physics var wall_collision_layer: int = 2
+## Mesh surfaces whose material name is listed here get no collision.
+## The grass tufts are skipped (half a million tiny triangles, and the
+## camera shouldn't bump into individual blades), but the grass ground
+## strips under them still block the camera.
+@export var wall_skip_materials: PackedStringArray = ["grass_tuft"]
 
 var _start_x: float = 0.0
 var _sprinting: bool = false
@@ -68,7 +73,9 @@ func _build_wall_collision() -> void:
 			# import scale) into the triangles, since physics shapes don't
 			# like scaled CollisionShape3D nodes.
 			var xform := global_transform.affine_inverse() * mesh_instance.global_transform
-			var faces := mesh_instance.mesh.get_faces()
+			var faces := _collision_faces(mesh_instance)
+			if faces.is_empty():
+				continue
 			for i in faces.size():
 				faces[i] = xform * faces[i]
 			var concave := ConcavePolygonShape3D.new()
@@ -103,3 +110,22 @@ func shift(input: float, delta: float) -> void:
 	if shift_limit > 0.0:
 		new_x = clamp(new_x, _start_x - shift_limit, _start_x + shift_limit)
 	position.x = new_x
+
+## Triangles of every surface of the mesh except those whose material
+## is in wall_skip_materials.
+func _collision_faces(mesh_instance: MeshInstance3D) -> PackedVector3Array:
+	var mesh := mesh_instance.mesh
+	var faces := PackedVector3Array()
+	for surface in mesh.get_surface_count():
+		var material := mesh_instance.get_active_material(surface)
+		if material != null and material.resource_name in wall_skip_materials:
+			continue
+		var arrays := mesh.surface_get_arrays(surface)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices = arrays[Mesh.ARRAY_INDEX]
+		if indices is PackedInt32Array and not indices.is_empty():
+			for index in indices:
+				faces.append(verts[index])
+		else:
+			faces.append_array(verts)
+	return faces

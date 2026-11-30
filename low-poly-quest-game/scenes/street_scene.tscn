@@ -51,7 +51,7 @@ shadow_enabled = true
 [node name="CylinderTrack" type="AnimatableBody3D" parent="." unique_id=1918918546]
 sync_to_physics = false
 script = ExtResource("1_xfw5b")
-wall_roots = [NodePath("left_side_houses"), NodePath("right_side_houses")]
+wall_roots = [NodePath("left_side_houses"), NodePath("right_side_houses"), NodePath("grass_strips")]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="CylinderTrack" unique_id=122826540]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
