@@ -5,22 +5,23 @@ class_name HorizonStreets
 ##
 ## The real street is a ring around the CylinderTrack, so from the
 ## camera it curves away and drops out of sight a short way ahead and
-## behind. This node builds two straight, flat streets in the world:
-## one starting just past the front horizon and running off into the
+## behind. This node builds two far streets: one starting just under
+## the cylinder past the front horizon and running off into the
 ## distance, one doing the same behind you. Each is made from the
 ## game's own assets:
 ##   - the road, sidewalks and grass ground are the cylinder's own
-##     meshes "unrolled" flat, so the texture matches exactly and lines
-##     up with the cylinder road where they meet;
+##     meshes "unrolled" flat, so the texture matches exactly;
 ##   - the houses are random picks from the house models on the track,
 ##     placed next to each other on both sides.
+## Both use forced perspective: full size where they start, shrinking
+## (road width, houses and spacing) further out, and bending gently down.
 ##
 ## Everything slides toward you at your walking speed as you walk
-## forward (and away when you walk back). Where a far street meets the
-## cylinder, just past what the camera can see, houses sink down into
-## the cylinder and disappear; at the far end new ones rise up out of
-## the distance. Walking backward does the opposite, and the same
-## houses come back: the layout is fixed by random_seed, not rerolled.
+## forward (and away when you walk back), growing and spreading outward
+## as it nears, until it passes behind the cylinder's own houses and
+## sinks into the cylinder where it starts. Walking backward does the
+## opposite, and the same houses come back: the layout is fixed by
+## random_seed, not rerolled.
 ##
 ## Nothing here has collision, and the real cylinder is untouched.
 
@@ -42,10 +43,13 @@ class_name HorizonStreets
 ## Radius of the road surface; also used to turn rolled angle into
 ## walked distance.
 @export var road_radius: float = 40.0
-## How far around the cylinder (degrees from the top) each far street
-## joins it. Must be past the horizon the camera sees, so the joint
-## and the sinking houses stay hidden.
-@export_range(20.0, 80.0) var junction_angle_deg: float = 42.0
+## Where each far street starts: this many degrees around the
+## cylinder from the top (ahead and behind), start_sink metres under
+## its surface. Starting inside the cylinder means the cut end of the
+## street can never be seen, from any camera angle: the cylinder is
+## always in front of it.
+@export_range(20.0, 80.0) var junction_angle_deg: float = 45.0
+@export var start_sink: float = 8.0
 ## Pushes both far streets this many times further away from the
 ## camera, scaled up by the same amount, every frame. From the camera
 ## they look exactly the same (everything stays on the same line of
@@ -53,25 +57,22 @@ class_name HorizonStreets
 ## so the houses coming toward you can never cut through the houses
 ## rolling over the horizon. 1 = off.
 @export_range(1.0, 10.0) var depth_scale: float = 3.0
-## Shape of each far street, so it reads as a small detail low on the
-## horizon instead of a road carrying straight on from the hump.
-## (All distances are before depth_scale.)
-##   street_gap: how far out past the joint each street begins.
-##     Nothing is drawn closer than that, so the street looks far away
-##     and small, just peeking over the hump.
-##   street_drop: how far below the joint with the cylinder each
-##     street starts, so it sits lower than the hump you stand on.
-##     Pair it with street_gap so the start is just hidden by the hump.
-##   bend_radius: the street curves down as it goes away from you, like
-##     a much bigger, gentler version of the cylinder, so it shows as a
-##     short stretch of road and rooftops dipping over its own horizon.
-##     Smaller = curves away sooner (less road visible).
-@export var street_gap: float = 150.0
-@export var street_drop: float = 60.0
+## Forced perspective. Where a far street starts it is full size, the
+## same width as the real street, with its houses lined up behind the
+## cylinder's houses. Further out everything is shrunk: road width,
+## houses, and the distance between them, so the far end is a small
+## detail and houses coming toward you grow and slide diagonally
+## outward, behind the rolling houses.
+##   perspective_distance: how quickly things shrink. At this distance
+##     (as walked) along the street everything is half size, at twice
+##     it a third, and so on. Smaller = shrinks faster.
+##   bend_radius: the street also curves down gently as it goes away,
+##     so it stays low instead of climbing to the horizon.
+@export var perspective_distance: float = 120.0
 @export var bend_radius: float = 500.0
 ## How far each street's road goes, and how far out houses appear.
-@export var road_length: float = 900.0
-@export var house_distance: float = 700.0
+@export var road_length: float = 600.0
+@export var house_distance: float = 500.0
 ## Houses rise out of the ground over this distance at the far end,
 ## and sink over sink_distance past the junction.
 @export var rise_distance: float = 60.0
@@ -80,7 +81,7 @@ class_name HorizonStreets
 @export var random_seed: int = 1234
 
 ## Unrolled ground is cut into this many pieces around the circle.
-const GROUND_CHUNKS := 8
+const GROUND_CHUNKS := 48
 
 var _house_templates: Array = []  # [{ "node": Node3D, "length": float, "height": float, "side": int, "z_center": float }]
 var _ground_chunks: Array[Mesh] = []
@@ -271,12 +272,9 @@ func _update_streets() -> void:
 	for street in _streets:
 		var dir: int = street.direction
 		var root: Node3D = street.root
-		# Street origin = where it meets the cylinder. y is shifted so a
-		# point at road_radius on the cylinder lands on the flat street.
-		root.position = Vector3(
-			cylinder_track.position.x,
-			cylinder_track.position.y + road_radius * cos(junction) - road_radius,
-			cylinder_track.position.z + dir * road_radius * sin(junction))
+		# Street origin = the cylinder's axis; pieces are placed relative
+		# to the start point under the cylinder surface (see _start).
+		root.position = cylinder_track.position
 		# Angle on the (unrolled) cylinder that sits at the junction.
 		var junction_track_angle := rolled + (junction if dir < 0 else -junction)
 		_place_ground(street, junction_track_angle, chunk_length)
@@ -301,15 +299,23 @@ func _place_ground(street: Dictionary, junction_track_angle: float, chunk_length
 		var j: int = first + n if dir < 0 else first - n
 		var mi: MeshInstance3D = pieces[n]
 		mi.mesh = _ground_chunks[posmod(j, GROUND_CHUNKS)]
-		var near_z := road_radius * (junction_track_angle - j * _chunk_angle)
-		var far_z := near_z - chunk_length
-		var near_y := _height_at(near_z * dir)
-		var far_y := _height_at(far_z * dir)
-		# Shear (not rotate) each piece so its two ends sit exactly on the
-		# curve: the pieces then meet with no gaps or overlaps.
-		var shear := Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, -(far_y - near_y) / chunk_length, 1))
-		mi.transform = Transform3D(shear, Vector3(0, near_y, near_z))
-		mi.visible = maxf(near_z * dir, far_z * dir) > street_gap
+		# The piece's two ends, as distances walked out along the street.
+		var flat_z := road_radius * (junction_track_angle - j * _chunk_angle)
+		var out_a := flat_z * dir
+		var out_b := (flat_z - chunk_length) * dir
+		var start := _start(dir)
+		var z_a := start.y + dir * _squashed(out_a)
+		var z_b := start.y + dir * _squashed(out_b)
+		var y_a := start.x + _height_at(out_a)
+		var y_b := start.x + _height_at(out_b)
+		var size := _size_at((out_a + out_b) * 0.5)
+		# Shrink across and up by the perspective size; stretch along the
+		# street (and shear down for the bend) so both ends land exactly
+		# where the neighbouring pieces start: no gaps or overlaps.
+		var basis := Basis(Vector3(size, 0, 0), Vector3(0, size, 0), Vector3(0, -(y_b - y_a) / chunk_length, (z_b - z_a) / -chunk_length))
+		# Mesh y is the distance from the cylinder axis (about road_radius).
+		mi.transform = Transform3D(basis, Vector3(0, y_a - size * road_radius, z_a))
+		mi.visible = maxf(out_a, out_b) > -chunk_length
 
 func _place_houses(street: Dictionary, junction_track_angle: float) -> void:
 	if _house_templates.is_empty():
@@ -345,34 +351,46 @@ func _place_houses(street: Dictionary, junction_track_angle: float) -> void:
 			var far_edge: float = out + template.length * 0.5
 			var drop := 0.0
 			var tall: float = template.height + 2.0
-			if near_edge < street_gap:
-				drop = tall * clampf((street_gap - near_edge) / sink_distance, 0.0, 1.0)
+			if near_edge < 0.0:
+				drop = tall * clampf(-near_edge / sink_distance, 0.0, 1.0)
 			var to_end: float = house_distance - far_edge
 			if to_end < rise_distance:
 				drop = maxf(drop, tall * clampf(1.0 - to_end / rise_distance, 0.0, 1.0))
 			house.visible = drop < tall
-			# Stand the house on the curved street, leaning with the slope.
-			var target_z: float = road_radius * junction_track_angle - center_d
-			var slope := _slope_at(out) * dir
-			var tilt := Basis(Vector3.RIGHT, atan(-slope))
+			# Shrink the house for perspective and stand it on the street.
+			# Its x is scaled too, so houses slide outward as they near.
+			var size := _size_at(out)
+			var start := _start(dir)
 			var base := Vector3(0, road_radius, template.z_center)
-			var target := Vector3(0, road_radius + _height_at(out) - drop, target_z)
-			house.transform = Transform3D(tilt, target - tilt * base)
+			var target := Vector3(0, start.x + _height_at(out) - drop * size, start.y + dir * _squashed(out))
+			house.transform = Transform3D(Basis.from_scale(Vector3.ONE * size), target - base * size)
 	for key in street.houses.keys():
 		if not wanted.has(key):
 			street.houses[key].queue_free()
 			street.houses.erase(key)
 
-## Height of the far street (relative to the joint) at a distance out
-## from the joint: street_drop below it where the street begins
-## (street_gap out), curving down further the further out it goes.
-func _height_at(out: float) -> float:
-	var o := maxf(0.0, out - street_gap)
-	return -street_drop - o * o / (2.0 * bend_radius)
+## Start of a far street, relative to the cylinder axis: (height, z).
+## dir = -1 for the street ahead (-Z), +1 for the one behind.
+func _start(dir: int) -> Vector2:
+	var angle := deg_to_rad(junction_angle_deg)
+	var r := road_radius - start_sink
+	return Vector2(r * cos(angle), dir * r * sin(angle))
 
-## Rise of the street per metre going outward.
-func _slope_at(out: float) -> float:
-	return -maxf(0.0, out - street_gap) / bend_radius
+## Perspective size (1 = full size) at a distance walked out along the
+## street from its start.
+func _size_at(out: float) -> float:
+	return 1.0 if out <= 0.0 else perspective_distance / (perspective_distance + out)
+
+## Where that distance actually ends up after the shrinking: the sum of
+## all the shrunken bits before it (the integral of _size_at).
+func _squashed(out: float) -> float:
+	return out if out <= 0.0 else perspective_distance * log(1.0 + out / perspective_distance)
+
+## How far below the start the street is at that distance (it bends
+## gently down over bend_radius, measured on the squashed distance).
+func _height_at(out: float) -> float:
+	var d := maxf(0.0, _squashed(out))
+	return -d * d / (2.0 * bend_radius)
 
 ## Slot indices on one side whose houses overlap [from_d, to_d] along
 ## the virtual street. Houses are generated lazily, outward from slot 0,
