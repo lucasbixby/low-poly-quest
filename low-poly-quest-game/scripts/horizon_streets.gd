@@ -46,6 +46,16 @@ class_name HorizonStreets
 ## joins it. Must be past the horizon the camera sees, so the joint
 ## and the sinking houses stay hidden.
 @export_range(20.0, 80.0) var junction_angle_deg: float = 42.0
+## Pushes both far streets this many times further away from the
+## camera, scaled up by the same amount, every frame. From the camera
+## they look exactly the same (everything stays on the same line of
+## sight), but they are physically out past the cylinder's own houses,
+## so the houses coming toward you can never cut through the houses
+## rolling over the horizon. 1 = off.
+@export_range(1.0, 10.0) var depth_scale: float = 3.0
+## Extra metres to lower both far streets below where they meet the
+## cylinder (before depth_scale).
+@export var street_drop: float = 0.0
 ## How far each street's road goes, and how far out houses appear.
 @export var road_length: float = 1200.0
 @export var house_distance: float = 400.0
@@ -97,8 +107,22 @@ func _ready() -> void:
 	_update_streets()
 
 func _process(_delta: float) -> void:
-	if not _streets.is_empty():
-		_update_streets()
+	if _streets.is_empty():
+		return
+	_update_streets()
+	_push_back_from_camera()
+
+## Scale this whole node by depth_scale around the camera, so every far
+## piece slides straight away from the camera along its own line of sight.
+func _push_back_from_camera() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or depth_scale <= 1.0:
+		transform = Transform3D.IDENTITY
+		return
+	var eye := camera.global_position
+	if get_parent() is Node3D:
+		eye = (get_parent() as Node3D).global_transform.affine_inverse() * eye
+	transform = Transform3D(Basis.from_scale(Vector3.ONE * depth_scale), eye - eye * depth_scale)
 
 # --- setup -----------------------------------------------------------
 
@@ -246,7 +270,7 @@ func _update_streets() -> void:
 		# point at road_radius on the cylinder lands on the flat street.
 		root.position = Vector3(
 			cylinder_track.position.x,
-			cylinder_track.position.y + road_radius * cos(junction) - road_radius,
+			cylinder_track.position.y + road_radius * cos(junction) - road_radius - street_drop,
 			cylinder_track.position.z + dir * road_radius * sin(junction))
 		# Angle on the (unrolled) cylinder that sits at the junction.
 		var junction_track_angle := rolled + (junction if dir < 0 else -junction)
@@ -371,3 +395,4 @@ func _exit_tree() -> void:
 		if is_instance_valid(template.node):
 			template.node.free()
 	_house_templates.clear()
+
