@@ -18,7 +18,7 @@ extends CharacterBody3D
 ## to physically collide/slide against them, that's the point to bring
 ## move_and_slide() back for horizontal motion specifically.
 ##
-## Requires these Input Map actions: forward, backward, left, right, jump
+## Requires these Input Map actions: forward, backward, left, right, jump, sprint
 
 @export var cylinder_track: CylinderTrack
 @export var stand_height_offset: float = 1.0
@@ -102,7 +102,7 @@ func _physics_process(delta: float) -> void:
 	var local_dir := Vector3(input_vec.x, 0.0, -input_vec.y)
 	var world_dir: Vector3 = global_transform.basis * local_dir
 
-	var sprinting := Input.is_key_pressed(KEY_SHIFT) and Input.is_action_pressed("forward")
+	var sprinting := Input.is_action_pressed("sprint") and Input.is_action_pressed("forward")
 	cylinder_track.set_sprinting(sprinting)
 
 	cylinder_track.roll(world_dir.z, delta)
