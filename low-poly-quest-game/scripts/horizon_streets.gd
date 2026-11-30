@@ -49,7 +49,7 @@ class_name HorizonStreets
 ## street can never be seen, from any camera angle: the cylinder is
 ## always in front of it.
 @export_range(20.0, 80.0) var junction_angle_deg: float = 45.0
-@export var start_sink: float = 8.0
+@export var start_sink: float = 22.0
 ## Pushes both far streets this many times further away from the
 ## camera, scaled up by the same amount, every frame. From the camera
 ## they look exactly the same (everything stays on the same line of
@@ -68,8 +68,8 @@ class_name HorizonStreets
 ##     it a third, and so on. Smaller = shrinks faster.
 ##   bend_radius: the street also curves down gently as it goes away,
 ##     so it stays low instead of climbing to the horizon.
-@export var perspective_distance: float = 120.0
-@export var bend_radius: float = 500.0
+@export var perspective_distance: float = 60.0
+@export var bend_radius: float = 200.0
 ## How far each street's road goes, and how far out houses appear.
 @export var road_length: float = 600.0
 @export var house_distance: float = 500.0
