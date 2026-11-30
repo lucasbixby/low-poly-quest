@@ -56,17 +56,22 @@ class_name HorizonStreets
 ## Shape of each far street, so it reads as a small detail low on the
 ## horizon instead of a road carrying straight on from the hump.
 ## (All distances are before depth_scale.)
+##   street_gap: how far out past the joint each street begins.
+##     Nothing is drawn closer than that, so the street looks far away
+##     and small, just peeking over the hump.
 ##   street_drop: how far below the joint with the cylinder each
 ##     street starts, so it sits lower than the hump you stand on.
+##     Pair it with street_gap so the start is just hidden by the hump.
 ##   bend_radius: the street curves down as it goes away from you, like
 ##     a much bigger, gentler version of the cylinder, so it shows as a
 ##     short stretch of road and rooftops dipping over its own horizon.
 ##     Smaller = curves away sooner (less road visible).
-@export var street_drop: float = 8.0
+@export var street_gap: float = 150.0
+@export var street_drop: float = 60.0
 @export var bend_radius: float = 500.0
 ## How far each street's road goes, and how far out houses appear.
-@export var road_length: float = 500.0
-@export var house_distance: float = 400.0
+@export var road_length: float = 900.0
+@export var house_distance: float = 700.0
 ## Houses rise out of the ground over this distance at the far end,
 ## and sink over sink_distance past the junction.
 @export var rise_distance: float = 60.0
@@ -304,6 +309,7 @@ func _place_ground(street: Dictionary, junction_track_angle: float, chunk_length
 		# curve: the pieces then meet with no gaps or overlaps.
 		var shear := Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, -(far_y - near_y) / chunk_length, 1))
 		mi.transform = Transform3D(shear, Vector3(0, near_y, near_z))
+		mi.visible = maxf(near_z * dir, far_z * dir) > street_gap
 
 func _place_houses(street: Dictionary, junction_track_angle: float) -> void:
 	if _house_templates.is_empty():
@@ -339,8 +345,8 @@ func _place_houses(street: Dictionary, junction_track_angle: float) -> void:
 			var far_edge: float = out + template.length * 0.5
 			var drop := 0.0
 			var tall: float = template.height + 2.0
-			if near_edge < 0.0:
-				drop = tall * clampf(-near_edge / sink_distance, 0.0, 1.0)
+			if near_edge < street_gap:
+				drop = tall * clampf((street_gap - near_edge) / sink_distance, 0.0, 1.0)
 			var to_end: float = house_distance - far_edge
 			if to_end < rise_distance:
 				drop = maxf(drop, tall * clampf(1.0 - to_end / rise_distance, 0.0, 1.0))
@@ -358,15 +364,15 @@ func _place_houses(street: Dictionary, junction_track_angle: float) -> void:
 			street.houses.erase(key)
 
 ## Height of the far street (relative to the joint) at a distance out
-## from the joint: starts street_drop below it and curves down further
-## the further out it goes.
+## from the joint: street_drop below it where the street begins
+## (street_gap out), curving down further the further out it goes.
 func _height_at(out: float) -> float:
-	var o := maxf(0.0, out)
+	var o := maxf(0.0, out - street_gap)
 	return -street_drop - o * o / (2.0 * bend_radius)
 
 ## Rise of the street per metre going outward.
 func _slope_at(out: float) -> float:
-	return -maxf(0.0, out) / bend_radius
+	return -maxf(0.0, out - street_gap) / bend_radius
 
 ## Slot indices on one side whose houses overlap [from_d, to_d] along
 ## the virtual street. Houses are generated lazily, outward from slot 0,
