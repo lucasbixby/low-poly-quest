@@ -53,29 +53,30 @@ class_name HorizonStreets
 ## so the houses coming toward you can never cut through the houses
 ## rolling over the horizon. 1 = off.
 @export_range(1.0, 10.0) var depth_scale: float = 3.0
-## Extra metres to lower both far streets below where they meet the
-## cylinder (before depth_scale).
-@export var street_drop: float = 0.0
+## Shape of each far street, so it reads as a small detail low on the
+## horizon instead of a road carrying straight on from the hump.
+## (All distances are before depth_scale.)
+##   street_drop: how far below the joint with the cylinder each
+##     street starts, so it sits lower than the hump you stand on.
+##   bend_radius: the street curves down as it goes away from you, like
+##     a much bigger, gentler version of the cylinder, so it shows as a
+##     short stretch of road and rooftops dipping over its own horizon.
+##     Smaller = curves away sooner (less road visible).
+@export var street_drop: float = 8.0
+@export var bend_radius: float = 500.0
 ## How far each street's road goes, and how far out houses appear.
-@export var road_length: float = 1200.0
+@export var road_length: float = 500.0
 @export var house_distance: float = 400.0
 ## Houses rise out of the ground over this distance at the far end,
 ## and sink over sink_distance past the junction.
-@export var rise_distance: float = 80.0
+@export var rise_distance: float = 60.0
 @export var sink_distance: float = 30.0
 @export var house_gap: float = 0.5
 @export var random_seed: int = 1234
-## Real houses on the cylinder whose centre has rolled further than
-## this past the top (degrees) are hidden. By then they are leaning
-## hard over the horizon and would poke through the upright houses on
-## the far streets that take over from them. They reappear as they
-## roll back into view, and their collision is never touched.
-@export var hide_track_houses_past_deg: float = 42.0
 
 ## Unrolled ground is cut into this many pieces around the circle.
 const GROUND_CHUNKS := 8
 
-var _track_houses: Array = []  # [{ "node": Node3D, "angle": float }]
 var _house_templates: Array = []  # [{ "node": Node3D, "length": float, "height": float, "side": int, "z_center": float }]
 var _ground_chunks: Array[Mesh] = []
 var _chunk_angle: float = TAU / GROUND_CHUNKS
@@ -148,7 +149,6 @@ func _collect_house_templates() -> void:
 			# Rotate the house around the cylinder axis so it stands on top.
 			var upright := Transform3D(Basis(Vector3.RIGHT, _angle_of(bounds.get_center())), Vector3.ZERO) * local
 			bounds = _bounds(house, upright)
-			_track_houses.append({"node": house, "angle": _angle_of(_bounds(house, local).get_center())})
 			var copy := house.duplicate() as Node3D
 			copy.transform = upright
 			var holder := Node3D.new()
@@ -270,15 +270,12 @@ func _update_streets() -> void:
 		# point at road_radius on the cylinder lands on the flat street.
 		root.position = Vector3(
 			cylinder_track.position.x,
-			cylinder_track.position.y + road_radius * cos(junction) - road_radius - street_drop,
+			cylinder_track.position.y + road_radius * cos(junction) - road_radius,
 			cylinder_track.position.z + dir * road_radius * sin(junction))
 		# Angle on the (unrolled) cylinder that sits at the junction.
 		var junction_track_angle := rolled + (junction if dir < 0 else -junction)
 		_place_ground(street, junction_track_angle, chunk_length)
 		_place_houses(street, junction_track_angle)
-	var hide_past := deg_to_rad(hide_track_houses_past_deg)
-	for entry in _track_houses:
-		entry.node.visible = absf(wrapf(entry.angle - rolled, -PI, PI)) <= hide_past
 
 ## Ground chunk j sits at z = R*(junction_angle - j*a), which is exactly
 ## where that stretch of road would be if the cylinder were flattened
@@ -299,7 +296,14 @@ func _place_ground(street: Dictionary, junction_track_angle: float, chunk_length
 		var j: int = first + n if dir < 0 else first - n
 		var mi: MeshInstance3D = pieces[n]
 		mi.mesh = _ground_chunks[posmod(j, GROUND_CHUNKS)]
-		mi.position = Vector3(0, 0, road_radius * (junction_track_angle - j * _chunk_angle))
+		var near_z := road_radius * (junction_track_angle - j * _chunk_angle)
+		var far_z := near_z - chunk_length
+		var near_y := _height_at(near_z * dir)
+		var far_y := _height_at(far_z * dir)
+		# Shear (not rotate) each piece so its two ends sit exactly on the
+		# curve: the pieces then meet with no gaps or overlaps.
+		var shear := Basis(Vector3.RIGHT, Vector3.UP, Vector3(0, -(far_y - near_y) / chunk_length, 1))
+		mi.transform = Transform3D(shear, Vector3(0, near_y, near_z))
 
 func _place_houses(street: Dictionary, junction_track_angle: float) -> void:
 	if _house_templates.is_empty():
@@ -341,11 +345,28 @@ func _place_houses(street: Dictionary, junction_track_angle: float) -> void:
 			if to_end < rise_distance:
 				drop = maxf(drop, tall * clampf(1.0 - to_end / rise_distance, 0.0, 1.0))
 			house.visible = drop < tall
-			house.position = Vector3(0, -drop, road_radius * (junction_track_angle) - center_d - template.z_center)
+			# Stand the house on the curved street, leaning with the slope.
+			var target_z: float = road_radius * junction_track_angle - center_d
+			var slope := _slope_at(out) * dir
+			var tilt := Basis(Vector3.RIGHT, atan(-slope))
+			var base := Vector3(0, road_radius, template.z_center)
+			var target := Vector3(0, road_radius + _height_at(out) - drop, target_z)
+			house.transform = Transform3D(tilt, target - tilt * base)
 	for key in street.houses.keys():
 		if not wanted.has(key):
 			street.houses[key].queue_free()
 			street.houses.erase(key)
+
+## Height of the far street (relative to the joint) at a distance out
+## from the joint: starts street_drop below it and curves down further
+## the further out it goes.
+func _height_at(out: float) -> float:
+	var o := maxf(0.0, out)
+	return -street_drop - o * o / (2.0 * bend_radius)
+
+## Rise of the street per metre going outward.
+func _slope_at(out: float) -> float:
+	return -maxf(0.0, out) / bend_radius
 
 ## Slot indices on one side whose houses overlap [from_d, to_d] along
 ## the virtual street. Houses are generated lazily, outward from slot 0,
