@@ -23,12 +23,27 @@ extends CharacterBody3D
 @export var cylinder_track: CylinderTrack
 @export var stand_height_offset: float = 1.0
 
-## How high (in meters) a jump should reach at its peak, and roughly
-## how long the whole jump should take (seconds) if nothing gets in
-## the way. Gravity and jump velocity are both derived from these two
-## numbers so they can be tuned independently.
+## How high (in meters) a full (held) jump should reach at its peak,
+## and how long it would take (seconds) with both gravity multipliers
+## below at 1.0. With the default fall multiplier the real air time is
+## a bit shorter, since the way down is faster. Gravity and jump
+## velocity are both derived from these two numbers.
 @export var jump_height: float = 2.0
 @export var jump_air_time: float = 1.0
+
+## Jump "feel" tuning. Gravity is a real acceleration: vertical speed
+## starts at the jump velocity, slows to zero at the peak, then speeds
+## up on the way down. These make that curve snappier than a plain
+## parabola (set both multipliers to 1.0 to get the old symmetric jump).
+##   fall_gravity_multiplier: extra gravity once you're falling, so you
+##     hang less at the peak and drop faster than you rose.
+##   jump_cut_multiplier: extra gravity while still rising if jump is
+##     released early -- tap for a short hop, hold for the full height.
+##   max_fall_speed: terminal velocity (m/s) so long falls don't get
+##     uncontrollably fast.
+@export var fall_gravity_multiplier: float = 1.8
+@export var jump_cut_multiplier: float = 2.5
+@export var max_fall_speed: float = 30.0
 
 ## How far above/below the track to search for ground. Should
 ## comfortably cover the tallest and lowest points your track geometry
@@ -130,7 +145,12 @@ func _physics_process(delta: float) -> void:
 			_is_airborne = true
 			_vertical_speed = 0.0
 	else:
-		_vertical_speed -= _gravity * delta
+		var gravity := _gravity
+		if _vertical_speed < 0.0:
+			gravity *= fall_gravity_multiplier
+		elif not Input.is_action_pressed("jump"):
+			gravity *= jump_cut_multiplier
+		_vertical_speed = maxf(_vertical_speed - gravity * delta, -max_fall_speed)
 		global_position.y += _vertical_speed * delta
 
 		# Land the moment real Y falls back down to (or past) whatever
