@@ -87,6 +87,9 @@ var _is_airborne: bool = false
 var _jump_buffer_timer: float = 0.0
 var _move_velocity: Vector3 = Vector3.ZERO
 var _sprinting: bool = false
+## Distance from the track's axis to the ground under the player,
+## refreshed every grounded frame and kept while airborne.
+var _surface_radius: float = -1.0
 
 func _ready() -> void:
 	# height = gravity * air_time^2 / 8, velocity = 4 * height / air_time
@@ -133,9 +136,9 @@ func _physics_process(delta: float) -> void:
 	var world_dir: Vector3 = global_transform.basis * local_dir
 
 	# Sprint is only decided on the ground; mid-air you keep whatever
-	# speed you took off with.
+	# speed you took off with. Works in any direction you're moving.
 	if not _is_airborne:
-		_sprinting = Input.is_action_pressed("sprint") and Input.is_action_pressed("forward")
+		_sprinting = Input.is_action_pressed("sprint") and input_vec.length_squared() > 0.0
 	cylinder_track.set_sprinting(_sprinting)
 
 	# Ease the movement velocity toward the input direction. In world
@@ -149,7 +152,7 @@ func _physics_process(delta: float) -> void:
 		rate = ground_deceleration
 	_move_velocity = _move_velocity.move_toward(world_dir, rate * delta)
 
-	cylinder_track.roll(_move_velocity.z, delta)
+	cylinder_track.roll(_move_velocity.z, delta, _surface_radius)
 	cylinder_track.shift(_move_velocity.x, delta)
 
 	# Captured here, unconditionally, so a press is never lost just
@@ -160,6 +163,8 @@ func _physics_process(delta: float) -> void:
 		_jump_buffer_timer -= delta
 
 	var ground := _raycast_ground()
+	if ground.hit and not _is_airborne:
+		_surface_radius = ground.radius
 
 	if not _is_airborne:
 		if ground.hit:
@@ -202,5 +207,8 @@ func _raycast_ground() -> Dictionary:
 	query.exclude = [self]
 	var result := get_world_3d().direct_space_state.intersect_ray(query)
 	if result.is_empty():
-		return {"hit": false, "y": 0.0}
-	return {"hit": true, "y": result.position.y + stand_height_offset}
+		return {"hit": false, "y": 0.0, "radius": -1.0}
+	var hit: Vector3 = result.position
+	var track_pos := cylinder_track.global_position
+	var radius := Vector2(hit.y - track_pos.y, hit.z - track_pos.z).length()
+	return {"hit": true, "y": hit.y + stand_height_offset, "radius": radius}
