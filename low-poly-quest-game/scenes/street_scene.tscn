@@ -6,7 +6,6 @@
 [ext_resource type="PackedScene" uid="uid://dft4ylwjyhobm" path="res://assets/world/videogame_cylinder_road.glb" id="3_v0kx1"]
 [ext_resource type="PackedScene" uid="uid://g8hwod4fcskv" path="res://assets/world/right_side_houses.glb" id="4_rreg6"]
 [ext_resource type="PackedScene" uid="uid://dexwup3qw46o" path="res://assets/world/grass_strips.gltf" id="5_grass"]
-[ext_resource type="Script" uid="uid://dx8uolucojbfg" path="res://scripts/horizon_streets.gd" id="6_horizon"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_00eth"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -91,10 +90,6 @@ transform = Transform3D(-2.491549e-07, 0, -5.7, 0, 5.7, 0, 5.7, 0, -2.491549e-07
 transform = Transform3D(-2.491549e-07, 0, -5.7, 0, 5.7, 0, 5.7, 0, -2.491549e-07, -11, 0, 0)
 
 [node name="grass_strips" parent="CylinderTrack" instance=ExtResource("5_grass")]
-
-[node name="HorizonStreets" type="Node3D" parent="." node_paths=PackedStringArray("cylinder_track")]
-script = ExtResource("6_horizon")
-cylinder_track = NodePath("../CylinderTrack")
 
 [node name="CharacterBody3D" type="CharacterBody3D" parent="." unique_id=1442652321 node_paths=PackedStringArray("cylinder_track")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 41.134, 0)
