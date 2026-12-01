@@ -49,11 +49,6 @@ class_name CylinderTrack
 var _start_x: float = 0.0
 var _sprinting: bool = false
 
-## Total angle (radians) the track has rolled since the start, without
-## wrapping. Positive = the ground has moved toward +Z (you walked
-## forward). HorizonStreets uses it to scroll the far-off street.
-var rolled_angle: float = 0.0
-
 func _ready() -> void:
 	_start_x = position.x
 	_build_wall_collision()
@@ -106,9 +101,7 @@ func current_speed() -> float:
 ## always slides by current_speed() m/s whatever the surface.
 func roll(input: float, delta: float, surface_radius: float = -1.0) -> void:
 	var r := surface_radius if surface_radius > 0.0 else default_radius
-	var angle := -input * current_speed() / r * delta
-	rotate_x(angle)
-	rolled_angle += angle
+	rotate_x(-input * current_speed() / r * delta)
 
 ## Positive = player moving right. Translates the whole track sideways
 ## under the (world-stationary) player.
