@@ -102,19 +102,70 @@ def build_skin_mesh():
     return obj
 
 
+# Head half-width (no ears) traced from the front reference: (px row, half px)
+HEAD_PROFILE = [(180, 0), (184, 25), (190, 40), (196, 49), (204, 54), (212, 57),
+                (230, 60), (250, 63), (266, 66), (280, 68), (292, 65), (304, 58)]
+HEAD_TOP_Z = px(0, 180)[1]     # 1.31 m
+HEAD_BASE_Z = 1.12             # below this the torso/traps are left alone
+# Ear outline in the front reference: |x| 57..97 px, rows 210..275 px
+EAR_X = ((57 + 97) / 2) / F_SCALE
+EAR_Z = px(0, (210 + 275) / 2)[1]
+EAR_HALF_W = ((97 - 57) / 2) / F_SCALE
+EAR_HALF_H = ((275 - 210) / 2) / F_SCALE
+
+
+def head_width(z):
+    pts = [(px(0, r)[1], hw / F_SCALE) for r, hw in HEAD_PROFILE]  # z descending
+    pts.sort()
+    if z <= pts[0][0]:
+        return pts[0][1]
+    for (z0, w0), (z1, w1) in zip(pts, pts[1:]):
+        if z0 <= z <= z1:
+            t = (z - z0) / (z1 - z0)
+            return w0 + (w1 - w0) * t
+    return 0.0
+
+
+def fit_head(me):
+    """Stretch the head to the reference height, then match its width per row."""
+    head = [v for v in me.vertices if v.co.z > HEAD_BASE_Z and abs(v.co.x) < 0.2]
+    top = max(v.co.z for v in head)
+    k = (HEAD_TOP_Z - HEAD_BASE_Z) / (top - HEAD_BASE_Z)
+    for v in head:
+        v.co.z = HEAD_BASE_Z + (v.co.z - HEAD_BASE_Z) * k
+    # current half-width per 1 cm band
+    bands = {}
+    for v in head:
+        b = int(v.co.z * 100)
+        bands[b] = max(bands.get(b, 0.0), abs(v.co.x))
+    for v in head:
+        b = int(v.co.z * 100)
+        cur = max(bands.get(b - 1, 0), bands[b], bands.get(b + 1, 0))
+        if cur < 1e-4:
+            continue
+        s = min(max(head_width(v.co.z) / cur, 0.6), 1.8)
+        # fade in above the base so the neck/shoulder join stays smooth
+        f = min((v.co.z - HEAD_BASE_Z) / 0.03, 1.0)
+        s = 1 + (s - 1) * f
+        v.co.x *= s
+        v.co.y = -0.01 + (v.co.y + 0.01) * (1 + (s - 1) * 0.6)
+
+
 def shape_details(obj):
-    """Muzzle, brow and flatter feet; then make the mesh exactly symmetric."""
+    """Head fit, muzzle, brow and flat soles; then make the mesh exactly symmetric."""
     me = obj.data
-    head_c = Vector((0, -0.01, px(0, 262)[1]))
+    fit_head(me)
+    mouth_z = px(0, 312)[1]    # muzzle centre (mouth line ~ row 325)
+    brow_z = px(0, 228)[1]
     for v in me.vertices:
         co = v.co
         # muzzle: push the lower front of the face forward
-        dz = co.z - (head_c.z - 0.045)
-        if co.y < -0.02 and abs(co.x) < 0.09 and abs(dz) < 0.07:
-            w = (1 - abs(dz) / 0.07) * (1 - abs(co.x) / 0.09)
-            co.y -= 0.075 * w
+        dz = co.z - mouth_z
+        if co.y < -0.02 and abs(co.x) < 0.085 and abs(dz) < 0.065 and co.z > 1.06:
+            w = (1 - abs(dz) / 0.065) * (1 - abs(co.x) / 0.085)
+            co.y -= 0.08 * w
         # brow ridge
-        dzb = co.z - (head_c.z + 0.03)
+        dzb = co.z - brow_z
         if co.y < -0.03 and abs(co.x) < 0.09 and abs(dzb) < 0.025:
             co.y -= 0.02 * (1 - abs(dzb) / 0.025) * (1 - abs(co.x) / 0.09)
         # flat soles
@@ -133,11 +184,12 @@ def shape_details(obj):
     # ears: low-poly discs joined into the same mesh
     ears = []
     for sign in (1, -1):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=5, radius=1,
-                                             location=(sign * 0.108, 0.015, px(0, 240)[1]))
+        # flattened disc facing mostly forward, outer rim swept back
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=1,
+                                             location=(sign * EAR_X, 0.02, EAR_Z))
         e = bpy.context.active_object
-        e.scale = (0.012, 0.032, 0.038)
-        e.rotation_euler = (0, 0, math.radians(-25 * sign))
+        e.scale = (EAR_HALF_W * 1.08, 0.011, EAR_HALF_H)
+        e.rotation_euler = (0, math.radians(-12 * sign), math.radians(22 * sign))
         bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
         ears.append(e)
     for o in bpy.context.selected_objects:
