@@ -20,6 +20,13 @@ extends CharacterBody3D
 ##
 ## Requires these Input Map actions: forward, backward, left, right, jump, sprint
 
+## Emitted the frame a jump starts, with the input direction at takeoff
+## relative to where the body (camera) faces: x = strafe (right +),
+## y = forward (+) / backward (-). Zero when jumping from standing still.
+signal jumped(input_dir: Vector2)
+## Emitted the frame the player touches ground again after being airborne.
+signal landed
+
 @export var cylinder_track: CylinderTrack
 @export var stand_height_offset: float = 1.0
 
@@ -195,6 +202,7 @@ func _physics_process(delta: float) -> void:
 				_is_airborne = true
 				_vertical_speed = _jump_velocity
 				_jump_buffer_timer = 0.0
+				jumped.emit(input_vec)
 		else:
 			# Nothing under us -- start falling for real instead of
 			# snapping to some fallback height.
@@ -215,6 +223,7 @@ func _physics_process(delta: float) -> void:
 			global_position.y = ground.y
 			_is_airborne = false
 			_vertical_speed = 0.0
+			landed.emit()
 
 	global_position.x = _origin_x
 	global_position.z = _origin_z
@@ -232,6 +241,13 @@ func is_sprinting() -> bool:
 
 func is_airborne() -> bool:
 	return _is_airborne
+
+## Seconds from takeoff to landing for a full (held) jump on flat
+## ground, including the faster fall. Used to pace the jump animation.
+func get_full_jump_air_time() -> float:
+	var rise := _jump_velocity / _gravity
+	var fall := sqrt(2.0 * jump_height / (_gravity * fall_gravity_multiplier))
+	return rise + fall
 
 func _update_camera_collision(delta: float) -> void:
 	var pivot := camera_arm.global_transform
