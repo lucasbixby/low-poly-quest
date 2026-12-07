@@ -1,6 +1,7 @@
 """Build a low-poly, rig-friendly chimp in T-pose from the front/back reference
 screenshots in ./refs, texture it by projecting those same images, then save
-chimp.blend and export chimp.glb.
+chimp.blend and export chimp.glb. A low-poly tail (vertex group "Tail")
+comes out of the lower back.
 
 Run headless:
   /Applications/Blender.app/Contents/MacOS/Blender -b --python make_monkey.py
@@ -151,6 +152,66 @@ def fit_head(me):
         v.co.y = -0.01 + (v.co.y + 0.01) * (1 + (s - 1) * 0.6)
 
 
+# ---- tail ---------------------------------------------------------------------
+# Centre line, root to tip, world metres (x, y depth, z). The root sits inside
+# the lower back; the tail goes out and down with a small upward curl at the tip.
+# Points are evenly spaced along the length (one edge ring each) so the tail
+# bends cleanly when rigged. The rig script reads this list for its tail bones.
+TAIL_POINTS = [(0.0, 0.06, 0.47), (0.0, 0.117, 0.478), (0.0, 0.174, 0.481),
+               (0.0, 0.23, 0.47), (0.0, 0.284, 0.451), (0.0, 0.335, 0.427),
+               (0.0, 0.384, 0.397), (0.0, 0.433, 0.368), (0.0, 0.485, 0.345),
+               (0.0, 0.54, 0.33), (0.0, 0.597, 0.337), (0.0, 0.648, 0.361),
+               (0.0, 0.69, 0.4)]
+TAIL_RINGS = len(TAIL_POINTS)   # 12 edge rings + the pointed tip vertex
+TAIL_SIDES = 6
+TAIL_R_ROOT, TAIL_R_TIP = 0.036, 0.011
+# fur strip of the back image the tail's UVs are laid along (world z on the back)
+TAIL_UV_Z = (0.70, 0.95)
+TAIL_UV_HALF_PX = 14
+
+
+def tail_centres():
+    return [Vector(p) for p in TAIL_POINTS]
+
+
+def build_tail():
+    """Low-poly tube with a pointed tip, base ring buried in the lower back.
+    Its verts go in a 'Tail' vertex group; UVs are set later (see uv_project)."""
+    cs = tail_centres()
+    bm = bmesh.new()
+    rings = []
+    X = Vector((1, 0, 0))
+    for i, c in enumerate(cs):
+        if i == len(cs) - 1:
+            break
+        tan = (cs[i + 1] - cs[i - 1] if i > 0 else cs[1] - cs[0]).normalized()
+        n = tan.cross(X).normalized()
+        t = i / (TAIL_RINGS - 1)
+        r = TAIL_R_ROOT + (TAIL_R_TIP - TAIL_R_ROOT) * t ** 0.8
+        ring = []
+        for k in range(TAIL_SIDES):
+            a = 2 * math.pi * k / TAIL_SIDES
+            ring.append(bm.verts.new(c + r * (math.cos(a) * X + math.sin(a) * n)))
+        rings.append(ring)
+    tip = bm.verts.new(cs[-1])
+    for ra, rb in zip(rings, rings[1:]):
+        for k in range(TAIL_SIDES):
+            k2 = (k + 1) % TAIL_SIDES
+            bm.faces.new((ra[k], ra[k2], rb[k2], rb[k]))
+    last = rings[-1]
+    for k in range(TAIL_SIDES):
+        bm.faces.new((last[k], last[(k + 1) % TAIL_SIDES], tip))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    me = bpy.data.meshes.new("Tail")
+    bm.to_mesh(me)
+    bm.free()
+    obj = bpy.data.objects.new("Tail", me)
+    bpy.context.collection.objects.link(obj)
+    vg = obj.vertex_groups.new(name="Tail")
+    vg.add(list(range(len(me.vertices))), 1.0, 'REPLACE')
+    return obj
+
+
 def shape_details(obj):
     """Head fit, muzzle, brow and flat soles; then make the mesh exactly symmetric."""
     me = obj.data
@@ -192,6 +253,7 @@ def shape_details(obj):
         e.rotation_euler = (0, math.radians(-12 * sign), math.radians(22 * sign))
         bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
         ears.append(e)
+    ears.append(build_tail())
     for o in bpy.context.selected_objects:
         o.select_set(False)
     for e in ears:
@@ -281,8 +343,32 @@ def back_px(co):
 def uv_project(obj, dims):
     fw, fh, bw, bh, W, H = dims
     me = obj.data
+    # drop the ears' primitive UVs so there is exactly one, active, UV map
+    while me.uv_layers:
+        me.uv_layers.remove(me.uv_layers[0])
     uv = me.uv_layers.new(name="UVMap")
+    me.uv_layers.active = uv
+    tg = obj.vertex_groups.get("Tail")
+    tail = {v.index for v in me.vertices
+            if tg and any(g.group == tg.index for g in v.groups)}
+    # tail: wrap a thin vertical strip of back fur around it, root to tip
+    cs = tail_centres()
+    strip_u = (fw + B_CX) / W
+    du = TAIL_UV_HALF_PX / W
     for poly in me.polygons:
+        if poly.vertices[0] not in tail:
+            continue
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            i = min(range(len(cs)), key=lambda j: (cs[j] - co).length)
+            d = co - cs[i]
+            u = strip_u + du * (d.x / d.length if d.length > 1e-6 else 0.0)
+            z = TAIL_UV_Z[1] - (TAIL_UV_Z[1] - TAIL_UV_Z[0]) * i / (TAIL_RINGS - 1)
+            v = 1.0 - (B_FEET - z * B_SZ) / H
+            uv.data[li].uv = (u, v)
+    for poly in me.polygons:
+        if poly.vertices[0] in tail:
+            continue
         n = poly.normal
         use_front = n.y <= 0.0
         for li in poly.loop_indices:
@@ -336,7 +422,8 @@ def render_previews(obj):
     scene.collection.objects.link(cam)
     scene.camera = cam
     target = Vector((0, 0, 0.68))
-    shots = {"front": (0, -4, 0), "back": (0, 4, 0), "three_quarter": (-2.6, -3.0, 0.9)}
+    shots = {"front": (0, -4, 0), "back": (0, 4, 0), "three_quarter": (-2.6, -3.0, 0.9),
+             "side": (4, 0, 0), "back_quarter": (2.6, 3.0, 0.9)}
     for name, (x, y, z) in shots.items():
         cam.location = target + Vector((x, y, z))
         cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
