@@ -58,8 +58,8 @@ extends Node3D
 @export var jump_right_clip: StringName = &"jump_right"
 ## Where in each jump clip (0..1 of its length) the feet leave the
 ## ground and touch down again.
-@export_range(0.0, 1.0) var jump_takeoff_frac: float = 0.0
-@export_range(0.0, 1.0) var jump_land_frac: float = 1.0
+@export_range(0.0, 1.0) var jump_takeoff_frac: float = 0.1522  # frame 7 of 46
+@export_range(0.0, 1.0) var jump_land_frac: float = 0.6739  # frame 31 of 46
 ## Below this input strength a jump counts as a standing jump.
 @export var jump_direction_deadzone: float = 0.2
 ## Cross-fade into the jump clip (short, so takeoff feels immediate).
