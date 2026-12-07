@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" uid="uid://ccww536s6ipjy" path="res://assets/characters/chimp/chimp.glb" id="6_chimp"]
 [ext_resource type="Script" uid="uid://cwrer0a5n3544" path="res://scripts/chimp_animator.gd" id="7_chanim"]
 [ext_resource type="Script" path="res://scripts/cloud_ring.gd" id="8_clouds"]
+[ext_resource type="Script" path="res://scripts/vespa_spawner.gd" id="9_vspawn"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_00eth"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -130,3 +131,8 @@ fov = 74.0
 [node name="CollisionShape3D" type="CollisionShape3D" parent="CharacterBody3D/ObstacleArea" unique_id=1961395379]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.625, 0)
 shape = SubResource("CapsuleShape3D_c1ijd")
+
+[node name="VespaSpawner" type="Node" parent="." node_paths=PackedStringArray("player", "track")]
+script = ExtResource("9_vspawn")
+player = NodePath("../CharacterBody3D")
+track = NodePath("../CylinderTrack")
