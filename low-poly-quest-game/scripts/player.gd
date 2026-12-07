@@ -222,6 +222,17 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	_update_camera_collision(delta)
 
+## Current eased movement velocity in world space (length 0..1 of full
+## speed). Read by the chimp model to pick and pace its animations.
+func get_move_velocity() -> Vector3:
+	return _move_velocity
+
+func is_sprinting() -> bool:
+	return _sprinting
+
+func is_airborne() -> bool:
+	return _is_airborne
+
 func _update_camera_collision(delta: float) -> void:
 	var pivot := camera_arm.global_transform
 	var back := pivot.basis.z.normalized()
