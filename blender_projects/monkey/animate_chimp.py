@@ -18,6 +18,10 @@ Clips (30 fps, in place: the body does not travel, move the node in Godot):
   jump_<dir>           46 fr dip, liftoff at frame 7, airborne, touchdown at
                              frame 31, absorb, back to idle by frame 46
                              <dir>: standing, forward, backward, left, right
+  ride_sit_loop        2 s   seated on the Vespa (blender_projects/vespa): hands
+                             on the grips, feet on the floorboard, gentle
+                             road bounce and looking around. Put the chimp at
+                             the scooter's origin with the same scale.
 The *_loop clips loop (last frame repeats the first; Godot loops them by
 name). The jump clips play once.
 
@@ -488,6 +492,47 @@ JUMP_KEYS = [(0, "idle"), (3, "push"), (JUMP_LIFTOFF, "launch"), (15, "air"),
 for _d, (_fx, _sx) in JUMP_DIRS.items():
     CLIPS.append(("jump_" + _d, JUMP_FRAMES,
                   keyed([(f / JUMP_FRAMES, k) for f, k in JUMP_KEYS], _fx, _sx), False))
+
+# ---- riding the Vespa ---------------------------------------------------------
+# Mount points of blender_projects/vespa/make_vespa.py (same units and origin):
+# SEAT_TOP, FLOOR_TOP and GRIP there. Keep them in step if the scooter changes.
+RIDE_SEAT_TOP, RIDE_FLOOR_TOP = 0.485, 0.19
+RIDE_GRIP = Vector((0.215, -0.48, 0.78))       # left grip; mirror x for the right
+RIDE_PELVIS = Vector((0.0, 0.04, RIDE_SEAT_TOP + 0.115))   # butt resting on the seat
+RIDE_TAIL = (-8, -2, 6, 12, 16, 18)            # along the pillion seat, tip curled up
+
+
+def ride(t):
+    breath = wave(t, 1)
+    bump = wave(t, 3) * 0.6 + wave(t, 5, 0.3) * 0.4     # small road bumps
+    look = wave(t, 1, 0.2)
+    fk = {}
+    lh, ls, lc = 4, 12, 10                     # upright pelvis, leaning in to the bars
+    fk["hips"] = [(X, lh + 0.8 * bump), (Y, 1.2 * look)]
+    fk["spine"] = [(X, ls - 0.6 * breath), (Z, 2 * look)]
+    fk["chest"] = [(X, lc - 1.0 * breath + 0.8 * bump), (Z, 3 * look)]
+    lean = lh + ls + lc
+    fk["neck"] = [(X, -lean * 0.55), (Z, 8 * look)]
+    fk["head"] = [(X, -lean * 0.45 - 1.5 * bump), (Z, 14 * look), (Y, 3 * wave(t, 1, 0.45))]
+    tail_fk(fk, t, RIDE_TAIL, sway=3, lift=1.5 * bump)
+    ik = {}
+    for side, s in SIDES:
+        # wrist sits behind and above the grip so the knuckles wrap around it
+        g = Vector((s * RIDE_GRIP.x, RIDE_GRIP.y, RIDE_GRIP.z))
+        hand = (Matrix.Rotation(math.radians(18), 3, 'X')
+                @ Matrix.Rotation(math.radians(-s * 90), 3, 'Z') @ rest_rot("hand." + side))
+        ik["arm." + side] = (g + Vector((-s * 0.01, 0.055, 0.025)),
+                             Vector((s * 0.9, 0.5, -0.4)), hand)
+        fk["fingers." + side] = [(Y, s * 85)]
+        a = ANKLE[side]
+        ik["leg." + side] = (Vector((s * 0.12, -0.19, RIDE_FLOOR_TOP + a.z)),
+                             Vector((s * 0.35, -1, 0.5)), foot_rot(side, yaw=-s * 14))
+    hips = RIDE_PELVIS - REST["hips"].translation + Vector((0, 0, 0.004 * bump))
+    return {"fk": fk, "ik": ik, "hips": hips}
+
+
+CLIPS.append(("ride_sit_loop", 60, lambda t: to_basis(solve(ride(t))), True))
+
 
 # ---- bake -------------------------------------------------------------------
 def fcurves_of(act):
