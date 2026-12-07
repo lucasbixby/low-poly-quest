@@ -6,6 +6,8 @@
 [ext_resource type="PackedScene" uid="uid://dft4ylwjyhobm" path="res://assets/world/videogame_cylinder_road.glb" id="3_v0kx1"]
 [ext_resource type="PackedScene" uid="uid://g8hwod4fcskv" path="res://assets/world/right_side_houses.glb" id="4_rreg6"]
 [ext_resource type="PackedScene" uid="uid://dexwup3qw46o" path="res://assets/world/grass_strips.gltf" id="5_grass"]
+[ext_resource type="PackedScene" uid="uid://ccww536s6ipjy" path="res://assets/characters/chimp/chimp.glb" id="6_chimp"]
+[ext_resource type="Script" uid="uid://cwrer0a5n3544" path="res://scripts/chimp_animator.gd" id="7_chanim"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_00eth"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -34,10 +36,12 @@ radius = 40.9
 [sub_resource type="CylinderMesh" id="CylinderMesh_a1vod"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_vxbe5"]
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_vxbe5"]
+radius = 0.35
+height = 1.3
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_c1ijd"]
+radius = 0.35
+height = 1.3
 
 [node name="Node3D" type="Node3D" unique_id=871297987]
 
@@ -97,10 +101,16 @@ script = ExtResource("1_00eth")
 cylinder_track = NodePath("../CylinderTrack")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="CharacterBody3D" unique_id=564094013]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
 shape = SubResource("CapsuleShape3D_vxbe5")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="CharacterBody3D/CollisionShape3D" unique_id=530940185]
-mesh = SubResource("CapsuleMesh_vxbe5")
+[node name="Model" type="Node3D" parent="CharacterBody3D" node_paths=PackedStringArray("player", "animation_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+script = ExtResource("7_chanim")
+player = NodePath("..")
+animation_player = NodePath("chimp/AnimationPlayer")
+
+[node name="chimp" parent="CharacterBody3D/Model" instance=ExtResource("6_chimp")]
 
 [node name="CameraArm" type="Node3D" parent="CharacterBody3D"]
 transform = Transform3D(1, 0, 0, 0, 0.85086197, 0.5253893, 0, -0.5253893, 0.85086197, 0, 1.354, 0)
@@ -112,4 +122,5 @@ fov = 74.0
 [node name="ObstacleArea" type="Area3D" parent="CharacterBody3D" unique_id=1456712222]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="CharacterBody3D/ObstacleArea" unique_id=1961395379]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
 shape = SubResource("CapsuleShape3D_c1ijd")
