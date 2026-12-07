@@ -1,0 +1,484 @@
+"""Animate the rigged chimp, then save chimp.blend and export chimp.glb with all
+clips for Godot.
+
+Run after rig_chimp.py:
+  /Applications/Blender.app/Contents/MacOS/Blender -b chimp.blend --python animate_chimp.py
+Options after `--`: `--out DIR` writes the .blend/.glb/renders elsewhere,
+`--render` also renders check frames of every clip into renders/anim_*.png.
+
+Clips (30 fps, in place: the body does not travel, move the node in Godot):
+  idle_loop            4 s   hunched rest: curved back, bent elbows, curled
+                             hands, breathing, weight shift, looking around
+  adjust_loop          4 s   fidget that starts and ends on the idle pose:
+                             shifts weight, scratches the side of its head,
+                             glances about and settles
+  walk_forward_loop    ~1 s  hunched two-legged walk with swinging arms
+  walk_backward_loop   ~1 s  the same steps played in reverse
+  sprint_loop          0.6 s four-legged gallop on the knuckles
+All clips loop: the last frame repeats the first. Godot loops a clip
+automatically because its name ends in "_loop".
+
+How poses are made: every clip is a function of time that returns
+  fk:   rotations per bone, as world-axis steps relative to the parent (the
+        axes are those of the T-pose: +X tips a bone's top forward)
+  hips: offset of the hips in metres
+  ik:   targets for the ankles / wrists, solved with a two-bone IK here in
+        Python (knee/elbow bend toward a pole), with an optional fixed world
+        orientation for the foot or hand
+and is baked to plain rotation keys, so Godot needs no constraints.
+"""
+import bpy, math, os, sys
+from mathutils import Vector, Quaternion, Matrix
+
+HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in dir() else \
+    "/Users/lucasbixby/Documents/GoDot Games/low-poly-quest/blender_projects/monkey"
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+OUT = argv[argv.index("--out") + 1] if "--out" in argv else HERE
+RENDER = "--render" in argv
+os.makedirs(os.path.join(OUT, "renders"), exist_ok=True)
+
+FPS = 30
+X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
+TAU = 2 * math.pi
+SIDES = (("L", 1), ("R", -1))
+
+
+def wave(t, cycles=1, phase=0.0):
+    return math.sin(TAU * (cycles * t + phase))
+
+
+def smooth(u):
+    u = min(max(u, 0.0), 1.0)
+    return u * u * (3 - 2 * u)
+
+
+# ---- rig data ---------------------------------------------------------------
+RIG = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+BONES = RIG.data.bones
+REST = {b.name: b.matrix_local.copy() for b in BONES}
+PARENT = {b.name: (b.parent.name if b.parent else None) for b in BONES}
+ORDER = []
+
+
+def _walk(b):
+    ORDER.append(b.name)
+    for c in b.children:
+        _walk(c)
+
+
+for b in BONES:
+    if b.parent is None:
+        _walk(b)
+REL = {n: (REST[PARENT[n]].inverted() @ REST[n]) if PARENT[n] else REST[n].copy()
+       for n in REST}
+CHAINS = {"leg.L": ("thigh.L", "shin.L", "foot.L"), "leg.R": ("thigh.R", "shin.R", "foot.R"),
+          "arm.L": ("upper_arm.L", "forearm.L", "hand.L"),
+          "arm.R": ("upper_arm.R", "forearm.R", "hand.R")}
+CHAIN_OF = {c[0]: k for k, c in CHAINS.items()}
+ANKLE = {s: REST["foot." + s].translation.copy() for s, _ in SIDES}
+TAIL = sorted(n for n in REST if n.startswith("tail_"))
+
+
+def rest_rot(name):
+    return REST[name].to_3x3()
+
+
+def local_quat(name, steps):
+    """World-axis rotations (in order) expressed in the bone's rest frame."""
+    q = Quaternion()
+    for axis, deg in steps:
+        q = Quaternion(axis, math.radians(deg)) @ q
+    r = REST[name].to_quaternion()
+    return r.inverted() @ q @ r
+
+
+def aim(base, head, direction):
+    """base's rotation turned (minimal twist) so its Y axis points along direction."""
+    y0 = base.col[1].xyz.normalized()
+    r = y0.rotation_difference(direction.normalized()).to_matrix()
+    m = (r @ base.to_3x3()).to_4x4()
+    m.translation = head
+    return m
+
+
+def solve(spec):
+    """Pose matrices (armature space) for every bone from a pose spec."""
+    fk, ik = spec.get("fk", {}), spec.get("ik", {})
+    P = {}
+    for name in ORDER:
+        if name in P:
+            continue
+        par = PARENT[name]
+        base = (P[par] @ REL[name]) if par else REL[name].copy()
+        chain = CHAIN_OF.get(name)
+        if chain and chain in ik:
+            a, b, c = CHAINS[chain]
+            target, pole, end_rot = ik[chain]
+            H = base.translation.copy()
+            l1, l2 = BONES[a].length, BONES[b].length
+            d = target - H
+            dist = min(max(d.length, abs(l1 - l2) + 1e-3), (l1 + l2) * 0.9995)
+            u = d.normalized()
+            ca = (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist)
+            sa = math.sqrt(max(0.0, 1 - ca * ca))
+            v = pole - u * pole.dot(u)
+            v = v.normalized() if v.length > 1e-6 else Vector((0, -1, 0))
+            K = H + (u * ca + v * sa) * l1
+            E = H + u * dist
+            P[a] = aim(base, H, K - H)
+            P[b] = aim(P[a] @ REL[b], K, E - K)
+            if end_rot is None:
+                cb = P[b] @ REL[c]
+                q = local_quat(c, fk.get(c, []))
+                P[c] = cb @ q.to_matrix().to_4x4()
+            else:
+                P[c] = end_rot.to_4x4()
+                P[c].translation = E
+            continue
+        q = local_quat(name, fk.get(name, []))
+        m = base @ q.to_matrix().to_4x4()
+        if name == "hips" and "hips" in spec:
+            m = Matrix.Translation(spec["hips"]) @ m
+        P[name] = m
+    return P
+
+
+def to_basis(P):
+    out = {}
+    for name in ORDER:
+        par = PARENT[name]
+        rel = REL[name] if par else REST[name]
+        m = rel.inverted() @ (P[par].inverted() @ P[name] if par else P[name])
+        loc, rot, _ = m.decompose()
+        out[name] = (loc, rot)
+    return out
+
+
+def blend(b0, b1, w):
+    return {n: (b0[n][0].lerp(b1[n][0], w), b0[n][1].slerp(b1[n][1], w)) for n in b0}
+
+
+def foot_rot(s, pitch=0.0, yaw=0.0):
+    return (Matrix.Rotation(math.radians(yaw), 3, 'Z')
+            @ Matrix.Rotation(math.radians(pitch), 3, 'X') @ rest_rot("foot." + s))
+
+
+def knuckle_rot(side, s, pitch=0.0):
+    """Hand pointing straight down, palm facing in and back (knuckle-walking)."""
+    return (Matrix.Rotation(math.radians(pitch), 3, 'X')
+            @ Matrix.Rotation(math.radians(-s * 35), 3, 'Z')
+            @ Matrix.Rotation(math.radians(s * 90), 3, 'Y') @ rest_rot("hand." + side))
+
+
+# ---- shared pieces ----------------------------------------------------------
+def hunched_arms(fk, s, lean, swing=0.0, elbow=30.0, breath=0.0):
+    """Long arms hanging from rounded shoulders with soft elbows and curled hands."""
+    side = "LR"[s < 0]
+    fk["clavicle." + side] = [(Z, -s * 10), (Y, s * (5 + breath))]
+    fk["upper_arm." + side] = [(Y, s * 74), (Z, -s * 8), (X, -lean * 0.95 + swing)]
+    fk["forearm." + side] = [(Z, -s * (elbow + breath * 1.5)), (X, 8)]
+    fk["hand." + side] = [(Y, s * 14), (Z, -s * 6)]
+    fk["fingers." + side] = [(Y, s * 50)]
+
+
+def tail_fk(fk, t, droop, sway=6.0, cycles=1, lift=0.0):
+    for i, n in enumerate(TAIL):
+        fk[n] = [(X, droop[i] + lift + 2.5 * wave(t, cycles, 0.1 * i)),
+                 (Z, (sway + 2 * i) * wave(t, cycles, -0.09 * i))]
+
+
+IDLE_TAIL = (-30, -22, -14, -6, 8, 18)
+
+
+# ---- clips ------------------------------------------------------------------
+def idle(t):
+    breath = wave(t, 2)
+    shift = wave(t, 1)
+    look = wave(t, 1, 0.15)
+    fk = {}
+    # a rounded back: the bend is spread over hips, spine and chest
+    lh, ls, lc = 14, 15, 15
+    fk["hips"] = [(X, lh + 1.0 * breath), (Y, 2.0 * shift)]
+    fk["spine"] = [(X, ls - 0.8 * breath), (Y, -1.2 * shift), (Z, 1.5 * look)]
+    fk["chest"] = [(X, lc - 1.6 * breath), (Z, 2.5 * look)]
+    lean = lh + ls + lc
+    fk["neck"] = [(X, -lean * 0.5 + 1.0 * breath), (Z, 6 * look)]
+    fk["head"] = [(X, -lean * 0.4), (Z, 12 * look), (Y, 3 * wave(t, 1, 0.4))]
+    for side, s in SIDES:
+        sway = 2.5 * wave(t, 1, 0.25 if s > 0 else 0.75) + 1.0 * breath
+        hunched_arms(fk, s, lean, swing=sway, breath=breath)
+    tail_fk(fk, t, IDLE_TAIL)
+    ik = {}
+    for side, s in SIDES:
+        a = ANKLE[side]
+        ik["leg." + side] = (Vector((a.x + s * 0.01, a.y, a.z)),
+                             Vector((s * 0.35, -1, 0)), foot_rot(side, yaw=-s * 8))
+    hips = Vector((0.012 * shift, 0.03, -0.075 + 0.004 * breath))
+    return {"fk": fk, "ik": ik, "hips": hips}
+
+
+EAR_R = Vector((-0.13, 0.0, 1.17))      # side of the head, chimp's right
+
+
+def adjust(t):
+    spec = idle(t)
+    # envelopes: weight shift over the clip, scratch in the middle, settle at the end
+    w_scratch = smooth((t - 0.12) / 0.18) * (1 - smooth((t - 0.62) / 0.18))
+    w_shift = math.sin(math.pi * t) ** 2
+    settle = math.sin(math.pi * smooth((t - 0.75) / 0.25)) if t > 0.75 else 0.0
+    fk = spec["fk"]
+    fk["hips"] = fk["hips"] + [(Y, -4 * w_shift)]
+    fk["spine"] = fk["spine"] + [(Y, 3 * w_shift)]
+    fk["chest"] = fk["chest"] + [(Z, -6 * w_scratch), (X, 4 * settle)]
+    fk["neck"] = fk["neck"] + [(Y, -6 * w_scratch)]
+    fk["head"] = fk["head"] + [(Y, -10 * w_scratch), (Z, 14 * w_scratch)]
+    spec["hips"] = spec["hips"] + Vector((-0.02 * w_shift, 0, -0.012 * settle))
+    for side, s in SIDES:   # the free leg relaxes, the loaded one takes the weight
+        target, pole, rot = spec["ik"]["leg." + side]
+        spec["ik"]["leg." + side] = (target, pole, rot)
+    spec["scratch"] = w_scratch
+    spec["scratch_t"] = t
+    return spec
+
+
+def adjust_basis(t):
+    spec = adjust(t)
+    P = solve(spec)
+    b_fk = to_basis(P)
+    w = spec["scratch"]
+    if w <= 1e-4:
+        return b_fk
+    # right hand up to the side of the head, scratching
+    chest = P["chest"] @ REST["chest"].inverted()
+    jitter = Vector((0.0, 0.012 * wave(t, 18), 0.015 * wave(t, 18, 0.25)))
+    target = chest @ (EAR_R + Vector((-0.04, 0.03, -0.04)) + jitter)
+    spec["ik"]["arm.R"] = (target, Vector((-1, 0.4, -0.6)), None)
+    spec["fk"]["hand.R"] = [(Y, -25), (Z, 15)]
+    spec["fk"]["fingers.R"] = [(Y, -60 - 15 * wave(t, 18))]
+    b_ik = to_basis(solve(spec))
+    return blend(b_fk, b_ik, w)
+
+
+WALK_STRIDE, WALK_LIFT, WALK_DUTY = 0.30, 0.07, 0.6
+
+
+def walk(t):
+    fk = {}
+    lh, ls, lc = 18, 14, 12
+    lean = lh + ls + lc
+    roll = math.cos(TAU * (t - 0.3))          # + when the left leg carries the weight
+    bob = math.cos(TAU * 2 * (t - 0.3))       # high at mid-stance
+    fk["hips"] = [(X, lh), (Y, 3 * roll), (Z, -6 * math.cos(TAU * t))]
+    fk["spine"] = [(X, ls + 1.5 * bob), (Y, -2 * roll), (Z, 4 * math.cos(TAU * t))]
+    fk["chest"] = [(X, lc), (Z, 5 * math.cos(TAU * t))]
+    fk["neck"] = [(X, -lean * 0.5 - 1.5 * bob), (Z, -3 * math.cos(TAU * t))]
+    fk["head"] = [(X, -lean * 0.4), (Z, -2 * math.cos(TAU * t))]
+    for side, s in SIDES:
+        # arms swing against the legs: left arm is back when the left foot is forward
+        hunched_arms(fk, s, lean, swing=s * 16 * math.cos(TAU * t), elbow=34)
+    tail_fk(fk, t, IDLE_TAIL, sway=8, lift=6)
+    ik = {}
+    for side, s in SIDES:
+        ph = (t + (0.0 if s > 0 else 0.5)) % 1.0
+        a = ANKLE[side]
+        if ph < WALK_DUTY:                    # planted, sliding back under the body
+            u = ph / WALK_DUTY
+            y, z, pitch = -WALK_STRIDE / 2 + WALK_STRIDE * u, a.z, 0.0
+            pitch = -12 * smooth((u - 0.75) / 0.25)    # heel lifts before toe-off
+        else:                                 # swinging forward
+            u = (ph - WALK_DUTY) / (1 - WALK_DUTY)
+            y = WALK_STRIDE / 2 - WALK_STRIDE * smooth(u)
+            z = a.z + WALK_LIFT * math.sin(math.pi * u)
+            pitch = -12 * (1 - smooth(u * 2)) + 10 * math.sin(math.pi * u)
+        ik["leg." + side] = (Vector((a.x + s * 0.012, a.y + y, z)),
+                             Vector((s * 0.3, -1, 0)), foot_rot(side, pitch, yaw=-s * 6))
+    hips = Vector((0.012 * roll, 0.03, -0.085 + 0.012 * bob))
+    return {"fk": fk, "ik": ik, "hips": hips}
+
+
+def walk_backward(t):
+    return walk(1.0 - t)
+
+
+# rotary gallop: hind left, hind right, then fore right, fore left
+GALLOP_PHASE = {"leg.L": 0.0, "leg.R": 0.10, "arm.R": 0.45, "arm.L": 0.55}
+GALLOP_DUTY, GALLOP_STRIDE = 0.38, 0.42
+GALLOP_LEAN = (34, 22, 14)
+
+
+def gallop_body(t):
+    flex = math.sin(TAU * (t - 0.1))       # + = back rounded (hind legs reaching)
+    fk = {}
+    lh, ls, lc = GALLOP_LEAN
+    lean = lh + ls + lc
+    fk["hips"] = [(X, lh + 6 * flex)]
+    fk["spine"] = [(X, ls + 8 * flex)]
+    fk["chest"] = [(X, lc + 4 * flex)]
+    fk["neck"] = [(X, -lean * 0.55 - 10 * flex)]
+    fk["head"] = [(X, -lean * 0.35 - 6 * flex)]
+    for side, s in SIDES:
+        fk["clavicle." + side] = [(Z, -s * 6)]
+        fk["upper_arm." + side] = [(Y, s * 80), (X, -lean)]
+        fk["fingers." + side] = [(Y, s * 95)]
+    tail_fk(fk, t, (-10, -6, -2, 2, 6, 8), sway=4, cycles=1, lift=4 * flex)
+    hips = Vector((0, 0.06, -0.11 + 0.025 * math.sin(TAU * (t + 0.15))))
+    return {"fk": fk, "ik": {}, "hips": hips}
+
+
+def _shoulders():
+    P = solve(gallop_body(0.0))
+    return {s: P["upper_arm." + s].translation.copy() for s, _ in SIDES}
+
+
+def gallop(t):
+    spec = gallop_body(t)
+    sh = SHOULDERS
+    for chain, ph0 in GALLOP_PHASE.items():
+        side = chain[-1]
+        s = 1 if side == "L" else -1
+        ph = (t - ph0) % 1.0
+        fore = chain.startswith("arm")
+        stride = GALLOP_STRIDE * (1.1 if fore else 1.0)
+        if ph < GALLOP_DUTY:
+            u = ph / GALLOP_DUTY
+            y, lift = -stride / 2 + stride * u, 0.0
+        else:
+            u = (ph - GALLOP_DUTY) / (1 - GALLOP_DUTY)
+            y = stride / 2 - stride * smooth(u)
+            lift = (0.10 if fore else 0.13) * math.sin(math.pi * u)
+        if fore:
+            base = sh[side]
+            tgt = Vector((s * 0.17, base.y - 0.02 + y, 0.105 + lift))
+            spec["ik"][chain] = (tgt, Vector((s * 0.3, 1, 0)),
+                                 knuckle_rot(side, s, pitch=-25 * lift / 0.10))
+        else:
+            a = ANKLE[side]
+            tgt = Vector((a.x + s * 0.02, a.y + 0.17 + y, a.z + lift))
+            pitch = -15 * math.sin(math.pi * u) if ph >= GALLOP_DUTY else \
+                -10 * smooth((u - 0.7) / 0.3)
+            spec["ik"][chain] = (tgt, Vector((s * 0.25, -1, 0)), foot_rot(side, pitch))
+    return spec
+
+
+SHOULDERS = _shoulders()
+
+# name, frames (last frame == first for loops), pose function, loop?
+CLIPS = [
+    ("idle_loop", 120, lambda t: to_basis(solve(idle(t))), True),
+    ("adjust_loop", 120, adjust_basis, True),
+    ("walk_forward_loop", 32, lambda t: to_basis(solve(walk(t))), True),
+    ("walk_backward_loop", 32, lambda t: to_basis(solve(walk_backward(t))), True),
+    ("sprint_loop", 18, lambda t: to_basis(solve(gallop(t))), True),
+]
+
+
+# ---- bake -------------------------------------------------------------------
+def fcurves_of(act):
+    fc = getattr(act, "fcurves", None)
+    if fc is not None:
+        return list(fc)
+    return [f for layer in act.layers for strip in layer.strips
+            for bag in strip.channelbags for f in bag.fcurves]
+
+
+def bake(name, frames, fn):
+    old = bpy.data.actions.get(name)
+    if old:
+        bpy.data.actions.remove(old)
+    act = bpy.data.actions.new(name)
+    act.use_fake_user = True
+    RIG.animation_data_create()
+    RIG.animation_data.action = act
+    prev = {}
+    for f in range(frames + 1):
+        basis = fn((f % frames) / frames)     # last frame repeats the first
+        for pb in RIG.pose.bones:
+            loc, rot = basis[pb.name]
+            rot = rot.copy()
+            if pb.name in prev:
+                rot.make_compatible(prev[pb.name])
+            prev[pb.name] = rot
+            pb.rotation_mode = 'QUATERNION'
+            pb.rotation_quaternion = rot
+            pb.keyframe_insert("rotation_quaternion", frame=f, group=pb.name)
+            if pb.name in ("hips", "root"):
+                pb.location = loc
+                pb.keyframe_insert("location", frame=f, group=pb.name)
+    for fc in fcurves_of(act):
+        for k in fc.keyframe_points:
+            k.interpolation = 'LINEAR'
+    act.frame_range = (0, frames)
+    # park it on a muted NLA track so the exporter and Blender both keep it
+    tr = RIG.animation_data.nla_tracks.new()
+    tr.name = name
+    tr.strips.new(name, 0, act)
+    tr.mute = True
+    RIG.animation_data.action = None
+    return act
+
+
+def render_checks():
+    scene = bpy.context.scene
+    try:
+        scene.render.engine = 'BLENDER_EEVEE'
+    except TypeError:
+        scene.render.engine = 'BLENDER_EEVEE_NEXT'
+    scene.render.resolution_x = scene.render.resolution_y = 360
+    if not scene.world:
+        scene.world = bpy.data.worlds.new("W")
+    scene.world.use_nodes = True
+    scene.world.node_tree.nodes["Background"].inputs[0].default_value = (0.78, 0.76, 0.70, 1)
+    sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", 'SUN'))
+    sun.data.energy = 3.0
+    sun.rotation_euler = (math.radians(50), 0, math.radians(-30))
+    scene.collection.objects.link(sun)
+    cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
+    cam.data.type = 'ORTHO'
+    cam.data.ortho_scale = 1.6
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    target = Vector((0, 0.05, 0.55))
+    views = {"side": (-4, 0, 0.15), "3q": (-2.6, -3.0, 0.6)}
+    for name, frames, _, _ in CLIPS:
+        RIG.animation_data.action = bpy.data.actions[name]
+        for view, off in views.items():
+            cam.location = target + Vector(off)
+            cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
+            for k in range(4):
+                f = round(frames * k / 4)
+                scene.frame_set(f)
+                scene.render.filepath = os.path.join(OUT, "renders", "anim_%s_%s_%d.png" % (name, view, k))
+                bpy.ops.render.render(write_still=True)
+    RIG.animation_data.action = None
+    for o in (sun, cam):
+        bpy.data.objects.remove(o)
+
+
+def main():
+    if bpy.context.object and bpy.context.object.mode != 'OBJECT':
+        bpy.ops.object.mode_set(mode='OBJECT')
+    RIG.animation_data_create()
+    for tr in list(RIG.animation_data.nla_tracks):
+        RIG.animation_data.nla_tracks.remove(tr)
+    scene = bpy.context.scene
+    scene.render.fps = FPS
+    for name, frames, fn, loop in CLIPS:
+        bake(name, frames, fn)
+        print("ANIM:", name, frames, "frames")
+    if RENDER:
+        render_checks()
+    # leave the rig in the idle at frame 0
+    RIG.animation_data.action = bpy.data.actions["idle_loop"]
+    scene.frame_start, scene.frame_end = 0, 120
+    scene.frame_set(0)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "chimp.blend"),
+                                relative_remap=True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "chimp.glb"),
+                              export_format='GLB', use_selection=False,
+                              export_skins=True, export_animations=True,
+                              export_animation_mode='ACTIONS',
+                              export_force_sampling=True,
+                              export_def_bones=False, export_apply=False)
+
+
+main()
