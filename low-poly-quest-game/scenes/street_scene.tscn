@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" uid="uid://dexwup3qw46o" path="res://assets/world/grass_strips.gltf" id="5_grass"]
 [ext_resource type="PackedScene" uid="uid://ccww536s6ipjy" path="res://assets/characters/chimp/chimp.glb" id="6_chimp"]
 [ext_resource type="Script" uid="uid://cwrer0a5n3544" path="res://scripts/chimp_animator.gd" id="7_chanim"]
+[ext_resource type="Script" path="res://scripts/cloud_ring.gd" id="8_clouds"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_00eth"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -94,6 +95,10 @@ transform = Transform3D(-2.491549e-07, 0, -5.7, 0, 5.7, 0, 5.7, 0, -2.491549e-07
 transform = Transform3D(-2.491549e-07, 0, -5.7, 0, 5.7, 0, 5.7, 0, -2.491549e-07, -11, 0, 0)
 
 [node name="grass_strips" parent="CylinderTrack" instance=ExtResource("5_grass")]
+
+[node name="CloudRing" type="Node3D" parent="." node_paths=PackedStringArray("track")]
+script = ExtResource("8_clouds")
+track = NodePath("../CylinderTrack")
 
 [node name="CharacterBody3D" type="CharacterBody3D" parent="." unique_id=1442652321 node_paths=PackedStringArray("cylinder_track")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 41.134, 0)
