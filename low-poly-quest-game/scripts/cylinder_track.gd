@@ -114,6 +114,23 @@ func shift(input: float, delta: float) -> void:
 		new_x = clamp(new_x, _start_x - shift_limit, _start_x + shift_limit)
 	position.x = new_x
 
+## Rolls the track so the ground under the player slides by
+## `distance` meters along -Z (as if the player moved +Z by that much).
+## Used by vehicles that set their own speed.
+func roll_distance(distance: float, surface_radius: float = -1.0) -> void:
+	var r := surface_radius if surface_radius > 0.0 else default_radius
+	rotate_x(-distance / r)
+
+## Shifts the track as if the player moved `distance` meters along +X.
+## Returns how far it actually moved (less at shift_limit).
+func shift_distance(distance: float) -> float:
+	var old_x := position.x
+	var new_x := old_x - distance
+	if shift_limit > 0.0:
+		new_x = clamp(new_x, _start_x - shift_limit, _start_x + shift_limit)
+	position.x = new_x
+	return old_x - new_x
+
 ## Triangles of every surface of the mesh except those whose material
 ## is in wall_skip_materials.
 func _collision_faces(mesh_instance: MeshInstance3D) -> PackedVector3Array:

@@ -72,7 +72,16 @@ signal engine_stopped
 @export var max_lean_deg: float = 30.0
 @export var lean_speed: float = 6.0
 ## How quickly the bike pitches to match ramps and its flight path.
-@export var pitch_speed: float = 10.0
+@export var pitch_speed: float = 12.0
+## Where the wheels touch the ground along the bike (m from the
+## origin under the seat, at 2.5x scale). Used to sit the bike flat on
+## slopes: the ground is checked under each wheel.
+@export var rear_wheel_z: float = -0.65
+@export var front_wheel_z: float = 1.5
+## Ground further than this below the bike under a wheel counts as a
+## drop (ramp edge), not a slope.
+@export var wheel_max_drop: float = 1.0
+@export_flags_3d_physics var ground_mask: int = 1
 
 @export_group("Engine pulse")
 ## Beats per second of the body shake at idle and at max_rpm.
@@ -127,6 +136,10 @@ var _rider_anim: AnimationPlayer
 var _rider_rest: Transform3D
 var _model_rest: Transform3D
 
+## Set to the street's CylinderTrack to ride in the rolling street
+## scene instead of moving the bike itself (see vespa_spawner.gd).
+var track: CylinderTrack
+var _parked: bool = false
 var _ridden: bool = false
 var _air_time: float = 0.0
 var _engine_on: bool = false
@@ -136,6 +149,7 @@ var _throttle: float = 0.0
 var _steer: float = 0.0
 var _lean: float = 0.0
 var _pitch: float = 0.0
+var _lift: float = 0.0
 var _pulse_phase: float = 0.0
 var _accel_lean: float = 0.0
 var _last_speed: float = 0.0
@@ -208,6 +222,20 @@ func stop_engine() -> void:
 	_audio_playback = null
 	engine_stopped.emit()
 
+## Parked bikes in the street scene ride along on the track and skip
+## their own physics.
+func set_parked(parked: bool) -> void:
+	_parked = parked
+	for c in get_children():
+		if c is CollisionShape3D:
+			c.disabled = parked
+	if parked:
+		reset_motion()
+		_lean = 0.0
+		_pitch = 0.0
+		_lift = 0.0
+		_tilt.transform = Transform3D.IDENTITY
+
 ## Stops the bike dead (used when respawning it).
 func reset_motion() -> void:
 	_speed = 0.0
@@ -243,6 +271,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			deg_to_rad(-50.0), deg_to_rad(30.0))
 
 func _physics_process(delta: float) -> void:
+	if _parked:
+		return
 	var throttle_in := 0.0
 	var brake_in := 0.0
 	var steer_in := 0.0
@@ -252,7 +282,10 @@ func _physics_process(delta: float) -> void:
 		steer_in = Input.get_axis("right", "left")
 	_update_engine(throttle_in, brake_in, delta)
 	_update_steering(steer_in, delta)
-	_move(delta)
+	if track and _ridden:
+		_move_on_track(delta)
+	else:
+		_move(delta)
 	_update_lean_and_pitch(delta)
 
 func _process(delta: float) -> void:
@@ -297,6 +330,29 @@ func _update_steering(steer_in: float, delta: float) -> void:
 	var limit := deg_to_rad(lerpf(max_steer_deg, high_speed_steer_deg, speed_frac))
 	_steer = move_toward(_steer, steer_in * limit, steer_speed * delta)
 
+## Street-scene riding: the bike stays put and rolls/shifts the
+## CylinderTrack under it, the same way the walking player does.
+func _move_on_track(delta: float) -> void:
+	rotate_y(_speed * tan(_steer) / wheelbase * delta)
+	var forward := global_basis.z
+	forward.y = 0.0
+	var step := forward.normalized() * _speed * delta
+	var radius := -1.0
+	var query := PhysicsRayQueryParameters3D.create(
+		global_position + Vector3.UP * 3.0, global_position + Vector3.DOWN * 6.0, ground_mask, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		var center := track.global_position
+		radius = Vector2(hit.position.y - center.y, hit.position.z - center.z).length()
+		global_position.y = hit.position.y
+	track.roll_distance(step.z, radius)
+	var moved: float = track.shift_distance(step.x)
+	# Sideways limit (house fronts) reached: scrub off the blocked part.
+	if absf(step.x) > 0.0001 and absf(moved) < absf(step.x) * 0.5:
+		_speed *= 1.0 - minf(4.0 * delta, 1.0) * absf(forward.normalized().x)
+	velocity = Vector3.ZERO
+	_air_time = 0.0
+
 func _move(delta: float) -> void:
 	var yaw_rate := _speed * tan(_steer) / wheelbase
 	if not is_grounded():
@@ -339,23 +395,50 @@ func _update_lean_and_pitch(delta: float) -> void:
 	lean_target = clampf(lean_target, -max_lean, max_lean)
 	_lean = lerpf(_lean, lean_target, 1.0 - exp(-lean_speed * delta))
 
-	# Pitch: match the ramp on the ground, follow the arc in the air.
+	# Pitch: on the ground, sit both wheels on whatever is under them
+	# (so the bike tips smoothly onto and off ramps); in the air,
+	# follow the flight arc.
 	var pitch_target := 0.0
-	var forward := global_basis.z
-	if is_on_floor():
-		var n := get_floor_normal()
-		pitch_target = atan2(n.dot(forward), n.y)
+	var lift_target := 0.0
+	if is_grounded():
+		var rear := _ground_under(rear_wheel_z)
+		var front := _ground_under(front_wheel_z)
+		var here := global_position.y
+		# A wheel hanging over a drop (ramp top, ledge) just stays level.
+		if is_nan(rear) or rear < here - wheel_max_drop:
+			rear = here
+		if is_nan(front) or front < here - wheel_max_drop:
+			front = here
+		var rise := atan2(front - rear, front_wheel_z - rear_wheel_z)
+		pitch_target = -rise
+		# Raise/lower the body so the rear wheel touches its ground
+		# once tipped (rotation is about the origin under the seat).
+		lift_target = clampf(rear - here - rear_wheel_z * sin(rise), -0.6, 0.6)
 	else:
 		var horizontal := Vector2(velocity.x, velocity.z).length()
 		if horizontal > 1.0:
 			pitch_target = -atan2(velocity.y, horizontal) * signf(_speed) * 0.6
-	_pitch = lerpf(_pitch, pitch_target, 1.0 - exp(-pitch_speed * delta))
+	var k := 1.0 - exp(-pitch_speed * delta)
+	_pitch = lerpf(_pitch, pitch_target, k)
+	_lift = lerpf(_lift, lift_target, k)
 	_tilt.rotation = Vector3(_pitch, 0.0, _lean)
+	_tilt.position = Vector3(0.0, _lift, 0.0)
 
 	# Rider's lean from acceleration (smoothed).
 	var accel := (_speed - _last_speed) / maxf(delta, 0.0001)
 	_last_speed = _speed
 	_accel_lean = lerpf(_accel_lean, clampf(accel / acceleration, -1.5, 1.0), 1.0 - exp(-5.0 * delta))
+
+## Height of the ground under a point this far along the bike's
+## forward axis (NAN if nothing is there).
+func _ground_under(local_z: float) -> float:
+	var forward := global_basis.z
+	forward.y = 0.0
+	var p := global_position + forward.normalized() * local_z
+	var query := PhysicsRayQueryParameters3D.create(
+		p + Vector3.UP * 1.5, p + Vector3.DOWN * (wheel_max_drop + 0.5), ground_mask, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return NAN if hit.is_empty() else hit.position.y
 
 func _update_wheels(delta: float) -> void:
 	# Wheel radius is 0.17 m in the model, so 0.425 m at 2.5x.

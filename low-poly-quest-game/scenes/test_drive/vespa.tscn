@@ -4,8 +4,11 @@
 [ext_resource type="PackedScene" path="res://assets/objects/vespa/vespa.glb" id="2_mfm2o"]
 [ext_resource type="PackedScene" path="res://assets/characters/chimp/chimp.glb" id="3_vmt42"]
 
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_sbx1i"]
+[sub_resource type="SphereShape3D" id="SphereShape3D_wheels"]
 radius = 0.45
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_sbx1i"]
+radius = 0.35
 height = 2.7
 
 [node name="Vespa" type="CharacterBody3D" unique_id=1190186823]
@@ -15,7 +18,11 @@ floor_snap_length = 0.5
 script = ExtResource("1_anthh")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1178705694]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.45, 0.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("SphereShape3D_wheels")
+
+[node name="Bumper" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.95, 0.4)
 shape = SubResource("CapsuleShape3D_sbx1i")
 
 [node name="Tilt" type="Node3D" parent="." unique_id=1107785980]
