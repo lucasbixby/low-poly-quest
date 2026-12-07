@@ -147,6 +147,12 @@ func _process(delta: float) -> void:
 	animation_player.speed_scale = anim_speed
 	global_rotation.y = _yaw
 
+## Instantly face away from the camera (e.g. after being teleported).
+func snap_facing() -> void:
+	if player:
+		_yaw = player.global_rotation.y + PI
+		global_rotation.y = _yaw
+
 func _on_jumped(input_dir: Vector2) -> void:
 	var clip := jump_standing_clip
 	if input_dir.length() >= jump_direction_deadzone:
@@ -208,7 +214,10 @@ func _process_jump(delta: float, move: Vector3, speed: float, moving: bool) -> v
 ## move_fraction is the player's eased velocity (0..1 of full speed).
 func _stride_playback(move_fraction: float, stride_speed: float) -> float:
 	var ground_speed := move_fraction * 10.0
-	if player.cylinder_track:
+	if player.has_method("get_ground_speed"):
+		# Free-roaming player (driving test scene).
+		ground_speed = move_fraction * player.get_ground_speed()
+	elif player.cylinder_track:
 		ground_speed = move_fraction * player.cylinder_track.current_speed()
 	var model_scale := 1.0
 	var model := animation_player.get_parent() as Node3D
