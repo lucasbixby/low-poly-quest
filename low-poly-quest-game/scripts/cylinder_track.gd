@@ -22,8 +22,11 @@ class_name CylinderTrack
 ## forward/back rolls it by the angle that moves the surface under
 ## the player by the same distance (angle = distance / radius), so
 ## going across the street feels the same as going down it.
-@export var move_speed: float = 10.0
-@export var sprint_bonus: float = 6.0
+## 1.8 walking / 6.0 sprinting keeps the 2.5x chimp's feet planted
+## without its walk looking frantic; the chimp's animation playback
+## follows whatever speed is set here (see chimp_animator.gd).
+@export var move_speed: float = 1.8
+@export var sprint_bonus: float = 4.2
 ## How far you can walk sideways from the middle of the road. 24.25
 ## keeps the player (and the camera pivot) just clear of the house
 ## fronts; at 25 you were already half inside the left-hand houses.

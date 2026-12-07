@@ -41,11 +41,18 @@ extends Node3D
 ## Holding back (without much sideways) backpedals instead of turning
 ## around. Moving within this angle (degrees) of straight back counts.
 @export var backpedal_angle_deg: float = 60.0
-## Playback speed of each movement loop at full speed. Raise these if
-## the feet look like they're sliding against the street.
-@export var walk_anim_speed: float = 1.4
-@export var backpedal_anim_speed: float = 1.2
-@export var sprint_anim_speed: float = 1.0
+## How fast (m/s) each loop's planted foot slides backward at normal
+## playback speed and the model's own (unscaled) size, measured from
+## chimp.glb. Playback speed is set to ground speed / this (times the
+## model's scale), so the feet stay planted at any move speed. Change
+## the speed in CylinderTrack (move_speed, sprint_bonus), not here;
+## only re-measure these if the walk or sprint clips change.
+@export var walk_stride_speed: float = 0.404
+@export var backpedal_stride_speed: float = 0.404
+@export var sprint_stride_speed: float = 1.65
+## Slowest playback while easing in or out of a move, so the chimp
+## doesn't creep in slow motion.
+@export var min_move_anim_speed: float = 0.4
 ## Seconds of standing still before the occasional "adjust" fidget.
 @export var adjust_delay_min: float = 6.0
 @export var adjust_delay_max: float = 12.0
@@ -115,13 +122,13 @@ func _process(delta: float) -> void:
 		_turn_toward(atan2(facing.x, facing.z), delta)
 		if sprinting:
 			anim = &"sprint"
-			anim_speed = sprint_anim_speed
+			anim_speed = _stride_playback(speed, sprint_stride_speed)
 		elif backpedal:
 			anim = &"walk_backward"
-			anim_speed = backpedal_anim_speed * clampf(speed, 0.4, 1.0)
+			anim_speed = _stride_playback(speed, backpedal_stride_speed)
 		else:
 			anim = &"walk_forward"
-			anim_speed = walk_anim_speed * clampf(speed, 0.4, 1.0)
+			anim_speed = _stride_playback(speed, walk_stride_speed)
 		_reset_idle_timer()
 		_adjust_left = 0.0
 	else:
@@ -196,6 +203,19 @@ func _process_jump(delta: float, move: Vector3, speed: float, moving: bool) -> v
 		_jump_clip = &""
 		_current = &""  # let the normal logic pick and blend the next loop
 		_reset_idle_timer()
+
+## Playback speed that makes the planted foot move at the ground speed.
+## move_fraction is the player's eased velocity (0..1 of full speed).
+func _stride_playback(move_fraction: float, stride_speed: float) -> float:
+	var ground_speed := move_fraction * 10.0
+	if player.cylinder_track:
+		ground_speed = move_fraction * player.cylinder_track.current_speed()
+	var model_scale := 1.0
+	var model := animation_player.get_parent() as Node3D
+	if model:
+		model_scale = model.global_basis.get_scale().y
+	var playback := ground_speed / maxf(stride_speed * model_scale, 0.001)
+	return maxf(playback, min_move_anim_speed)
 
 func _turn_toward(target_yaw: float, delta: float) -> void:
 	_yaw = lerp_angle(_yaw, target_yaw, 1.0 - exp(-turn_speed * delta))
