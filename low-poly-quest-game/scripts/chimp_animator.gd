@@ -17,6 +17,17 @@ extends Node3D
 ##   walk_forward   moving (faces the movement direction)
 ##   walk_backward  backing up (keeps facing the camera direction)
 ##   sprint         sprinting in any direction (turns to face it)
+##   jump_*         one of five jumps, picked from the input direction
+##                  at takeoff (see "Jumps" below)
+##
+## Jumps: the clip is chosen from what you're pressing the moment you
+## jump, relative to the camera: nothing -> jump_standing_clip,
+## mostly W -> forward, mostly S -> backward, mostly A/D -> left/right.
+## Forward jumps face the direction of travel; standing, backward and
+## sideways jumps face the camera direction so the clip reads correctly.
+## Each clip is paced so its airborne part (between jump_takeoff_frac
+## and jump_land_frac of its length) lasts as long as the real jump;
+## after touching down the rest of the clip plays as the landing.
 
 @export var player: CharacterBody3D
 @export var animation_player: AnimationPlayer
@@ -39,10 +50,32 @@ extends Node3D
 @export var adjust_delay_min: float = 6.0
 @export var adjust_delay_max: float = 12.0
 
+@export_group("Jumps")
+@export var jump_standing_clip: StringName = &"jump_standing"
+@export var jump_forward_clip: StringName = &"jump_forward"
+@export var jump_backward_clip: StringName = &"jump_backward"
+@export var jump_left_clip: StringName = &"jump_left"
+@export var jump_right_clip: StringName = &"jump_right"
+## Where in each jump clip (0..1 of its length) the feet leave the
+## ground and touch down again.
+@export_range(0.0, 1.0) var jump_takeoff_frac: float = 0.0
+@export_range(0.0, 1.0) var jump_land_frac: float = 1.0
+## Below this input strength a jump counts as a standing jump.
+@export var jump_direction_deadzone: float = 0.2
+## Cross-fade into the jump clip (short, so takeoff feels immediate).
+@export var jump_blend_time: float = 0.08
+## After landing, moving again cuts the landing short after this long.
+@export var landing_min_time: float = 0.15
+
 var _current: StringName = &""
 var _idle_timer: float = 0.0
 var _adjust_left: float = 0.0
 var _yaw: float = 0.0
+
+var _jump_clip: StringName = &""
+var _jump_face_camera: bool = false
+var _jump_landed: bool = false
+var _jump_land_timer: float = 0.0
 
 func _ready() -> void:
 	if player == null:
@@ -53,6 +86,9 @@ func _ready() -> void:
 	_yaw = player.global_rotation.y + PI if player else global_rotation.y
 	_reset_idle_timer()
 	_play(&"idle")
+	if player:
+		player.jumped.connect(_on_jumped)
+		player.landed.connect(_on_landed)
 
 func _process(delta: float) -> void:
 	if player == null or animation_player == null:
@@ -63,6 +99,10 @@ func _process(delta: float) -> void:
 	var speed := move.length()
 	var moving := speed > idle_threshold
 	var sprinting: bool = player.is_sprinting()
+
+	if _jump_clip != &"":
+		_process_jump(delta, move, speed, moving)
+		return
 
 	# Decide facing and which loop to play.
 	var anim: StringName = &"idle"
@@ -99,6 +139,63 @@ func _process(delta: float) -> void:
 	_play(anim)
 	animation_player.speed_scale = anim_speed
 	global_rotation.y = _yaw
+
+func _on_jumped(input_dir: Vector2) -> void:
+	var clip := jump_standing_clip
+	if input_dir.length() >= jump_direction_deadzone:
+		if absf(input_dir.y) >= absf(input_dir.x):
+			clip = jump_forward_clip if input_dir.y > 0.0 else jump_backward_clip
+		else:
+			clip = jump_right_clip if input_dir.x > 0.0 else jump_left_clip
+	if not animation_player.has_animation(clip):
+		return  # Clip not exported yet: keep the current animation.
+	_jump_clip = clip
+	_jump_face_camera = clip != jump_forward_clip
+	_jump_landed = false
+	_jump_land_timer = 0.0
+	_current = clip
+	var length := animation_player.get_animation(clip).length
+	var air_part := maxf((jump_land_frac - jump_takeoff_frac) * length, 0.01)
+	animation_player.play(clip, jump_blend_time)
+	animation_player.seek(jump_takeoff_frac * length, true)
+	animation_player.speed_scale = air_part / maxf(player.get_full_jump_air_time(), 0.05)
+
+func _on_landed() -> void:
+	if _jump_clip == &"":
+		return
+	_jump_landed = true
+	_jump_land_timer = 0.0
+	# Landed early (short hop) or late (fell further): jump straight to
+	# the touchdown pose and play the landing at normal speed.
+	var land_time := jump_land_frac * animation_player.get_animation(_jump_clip).length
+	if absf(animation_player.current_animation_position - land_time) > 0.05:
+		animation_player.seek(land_time, true)
+	animation_player.speed_scale = 1.0
+
+func _process_jump(delta: float, move: Vector3, speed: float, moving: bool) -> void:
+	# Facing: forward jumps follow the momentum, the rest face the camera.
+	if _jump_face_camera:
+		_turn_toward(player.global_rotation.y + PI, delta)
+	elif speed > idle_threshold:
+		_turn_toward(atan2(move.x, move.z), delta)
+	global_rotation.y = _yaw
+
+	var length := animation_player.get_animation(_jump_clip).length
+	var land_time := jump_land_frac * length
+	if not _jump_landed:
+		# Still in the air past the touchdown pose (long fall): hold it.
+		if animation_player.current_animation_position >= land_time - 0.02:
+			animation_player.speed_scale = 0.0
+		return
+
+	_jump_land_timer += delta
+	var finished := not animation_player.is_playing() \
+		or animation_player.current_animation != _jump_clip \
+		or animation_player.current_animation_position >= length - 0.01
+	if finished or (moving and _jump_land_timer >= landing_min_time):
+		_jump_clip = &""
+		_current = &""  # let the normal logic pick and blend the next loop
+		_reset_idle_timer()
 
 func _turn_toward(target_yaw: float, delta: float) -> void:
 	_yaw = lerp_angle(_yaw, target_yaw, 1.0 - exp(-turn_speed * delta))
