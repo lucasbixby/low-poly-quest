@@ -84,13 +84,18 @@ def mesh_obj():
 
 
 def clear_old_rig(obj):
+    old_bones = set()
     for o in list(bpy.data.objects):
         if o.type == 'ARMATURE':
+            old_bones |= {b.name for b in o.data.bones}
             bpy.data.objects.remove(o)
     for m in list(obj.modifiers):
         if m.type == 'ARMATURE':
             obj.modifiers.remove(m)
-    obj.vertex_groups.clear()
+    # drop old bone weights but keep modelling groups such as "Tail"
+    for g in list(obj.vertex_groups):
+        if g.name in old_bones:
+            obj.vertex_groups.remove(g)
     obj.parent = None
 
 
@@ -264,9 +269,12 @@ def skin(obj, rig, tail_names):
     groups = {g.index: g.name for g in obj.vertex_groups}
     vg = obj.vertex_groups
 
+    bone_names = {b.name for b in rig.data.bones}
+
     def set_only(v, names_weights):
         for g in list(v.groups):
-            vg[groups[g.group]].remove([v.index])
+            if groups[g.group] in bone_names:
+                vg[groups[g.group]].remove([v.index])
         for name, w in names_weights:
             vg[name].add([v.index], w, 'REPLACE')
 
@@ -282,31 +290,49 @@ def skin(obj, rig, tail_names):
         if co.z > J["head"].z + 0.04:
             set_only(v, [("head", 1.0)])
             continue
-        total = sum(g.weight for g in v.groups)
+        total = sum(g.weight for g in v.groups if groups[g.group] in bone_names)
         if total < 1e-4:
             # bone heat missed this vertex (e.g. a separate piece): nearest bone
             best = min(deform, key=lambda b: nearest_on_segment(
                 co, b.head_local, b.tail_local))
             set_only(v, [(best.name, 1.0)])
             fixed += 1
-    # tail verts must not pull on the legs, and vice versa
+    # tail: weight by position along the chain, ignoring bone heat (the tail is
+    # a separate island sunk into the pelvis, so heat bleeds into the legs).
+    # The "Tail" vertex group from make_monkey.py marks its vertices.
     if tail_names:
-        tail_set = set(tail_names)
-        for v in me.vertices:
-            ws = {groups[g.group]: g.weight for g in v.groups if g.weight > 1e-4}
-            tw = sum(w for n, w in ws.items() if n in tail_set)
-            if tw > 0.5:
-                keep = [(n, w) for n, w in ws.items() if n in tail_set or n == "hips"]
-                set_only(v, keep)
+        segs = [(rig.data.bones[n].head_local, rig.data.bones[n].tail_local)
+                for n in tail_names]
+        tg = vg.get("Tail")
+        if tg:
+            tail_verts = [v for v in me.vertices
+                          if any(g.group == tg.index for g in v.groups)]
+        else:
+            tail_verts = [v for v in me.vertices if v.co.y > 0.11 and v.co.z < 0.75]
+        for v in tail_verts:
+            i = min(range(len(segs)), key=lambda k: nearest_on_segment(v.co, *segs[k]))
+            a, b = segs[i]
+            ab = b - a
+            t = max(0.0, min(1.0, (v.co - a).dot(ab) / ab.length_squared))
+            if t < 0.5:
+                prev = tail_names[i - 1] if i > 0 else "hips"
+                w = 0.5 - t
+                set_only(v, [(tail_names[i], 1 - w), (prev, w)])
+            elif i < len(segs) - 1:
+                w = t - 0.5
+                set_only(v, [(tail_names[i], 1 - w), (tail_names[i + 1], w)])
+            else:
+                set_only(v, [(tail_names[i], 1.0)])
+        print("RIG: tail weighted,", len(tail_verts), "verts")
     # normalise and cap at 4 influences (what glTF/Godot use)
     bpy.context.view_layer.objects.active = obj
     for o in bpy.context.selected_objects:
         o.select_set(False)
     obj.select_set(True)
     bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
-    bpy.ops.object.vertex_group_clean(group_select_mode='ALL', limit=0.01)
-    bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4)
-    bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
+    bpy.ops.object.vertex_group_clean(group_select_mode='BONE_DEFORM', limit=0.01)
+    bpy.ops.object.vertex_group_limit_total(group_select_mode='BONE_DEFORM', limit=4)
+    bpy.ops.object.vertex_group_normalize_all(group_select_mode='BONE_DEFORM', lock_active=False)
     bpy.ops.object.mode_set(mode='OBJECT')
     print("RIG: %d vertices fell back to nearest bone" % fixed)
 
