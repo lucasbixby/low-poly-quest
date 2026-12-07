@@ -15,8 +15,11 @@ Clips (30 fps, in place: the body does not travel, move the node in Godot):
   walk_forward_loop    ~1 s  hunched two-legged walk with swinging arms
   walk_backward_loop   ~1 s  the same steps played in reverse
   sprint_loop          0.6 s four-legged gallop on the knuckles
-All clips loop: the last frame repeats the first. Godot loops a clip
-automatically because its name ends in "_loop".
+  jump_<dir>           46 fr dip, liftoff at frame 7, airborne, touchdown at
+                             frame 31, absorb, back to idle by frame 46
+                             <dir>: standing, forward, backward, left, right
+The *_loop clips loop (last frame repeats the first; Godot loops them by
+name). The jump clips play once.
 
 How poses are made: every clip is a function of time that returns
   fk:   rotations per bone, as world-axis steps relative to the parent (the
@@ -372,6 +375,120 @@ CLIPS = [
 ]
 
 
+# ---- jumps: one clip per direction, takeoff -> air -> landing -----------------
+# In place (the game's physics carries the body): a quick dip, push off onto
+# the toes (liftoff, frame 7), tuck in the air leaning into the jump, unfold
+# the legs (touchdown, frame 31), absorb and stand back up (frame 46).
+# <dir> is the way the chimp travels while still facing -Y (Godot +Z):
+# standing, forward, backward, left (the chimp's own left, +X) or right.
+JUMP_DIRS = {"standing": (0, 0), "forward": (1, 0), "backward": (-1, 0),
+             "left": (0, 1), "right": (0, -1)}
+
+
+def _add(fk, name, steps):
+    fk[name] = fk.get(name, []) + steps
+
+
+def _feet(spec, dz=0.0, dy=0.0, dx=0.0, pitch=0.0, spread=0.0):
+    for side, s in SIDES:
+        tgt, pole, _ = spec["ik"]["leg." + side]
+        spec["ik"]["leg." + side] = (tgt + Vector((dx + s * spread, dy, dz)), pole,
+                                     foot_rot(side, pitch, yaw=-s * 8))
+
+
+def _arms(fk, swing=0.0, out=0.0, elbow=None, side_bias=0.0):
+    """swing: + back / - forward (deg); out: raise sideways (deg)."""
+    for side, s in SIDES:
+        steps = fk["upper_arm." + side]
+        bias = side_bias * s          # + raises the arm on the chimp's left
+        fk["upper_arm." + side] = [steps[0], (Y, -s * (out + bias))] + steps[1:] \
+            + [(X, swing)]
+        if elbow is not None:
+            fk["forearm." + side] = [(Z, -s * elbow), (X, 8)]
+
+
+def jump_key(kind, fx, sx):
+    spec = idle(0.0)
+    fk = spec["fk"]
+    hips = spec["hips"]
+    if kind == "push":            # quick dip, arms swing back
+        spec["hips"] = hips + Vector((-0.03 * sx, 0.01 * fx, -0.07))
+        _add(fk, "hips", [(X, 8 + 8 * fx), (Y, -4 * sx)])
+        _arms(fk, swing=28 + 10 * fx, elbow=20)
+        _feet(spec, pitch=-6)
+    elif kind == "launch":        # legs straight, up on the toes, arms flung up
+        spec["hips"] = hips + Vector((0.01 * sx, -0.02 * fx, 0.06))
+        _add(fk, "hips", [(X, -8 + 10 * fx), (Y, 12 * sx)])
+        _add(fk, "chest", [(X, -6)])
+        _arms(fk, swing=-75 - 15 * fx, out=10, elbow=18, side_bias=12 * sx)
+        _feet(spec, dz=0.05, dy=0.04 * fx, dx=-0.03 * sx, pitch=-38)
+        for n in TAIL:
+            _add(fk, n, [(X, 6)])
+    elif kind == "air":           # tucked, leaning into the jump, arms out for balance
+        spec["hips"] = hips + Vector((0, 0, -0.02))
+        _add(fk, "hips", [(X, 4 + 14 * fx), (Y, 16 * sx)])
+        _add(fk, "spine", [(X, 4 * fx), (Y, 6 * sx)])
+        _add(fk, "head", [(X, -8 * fx), (Y, -14 * sx)])
+        _arms(fk, swing=-35 - 20 * fx + 10 * abs(sx), out=35 + 15 * abs(sx),
+              elbow=40, side_bias=30 * sx)
+        _feet(spec, dz=0.22, dy=0.06 + 0.10 * fx, dx=-0.10 * sx, pitch=18, spread=0.02)
+        for i, n in enumerate(TAIL):
+            _add(fk, n, [(X, 10 + 3 * i - 10 * fx), (Z, -8 * sx)])
+    elif kind == "fall":          # coming down: legs unfold toward the ground
+        spec["hips"] = hips + Vector((0, 0, -0.01))
+        _add(fk, "hips", [(X, 2 + 8 * fx), (Y, 6 * sx)])
+        _add(fk, "head", [(X, -4 * fx), (Y, -6 * sx)])
+        _arms(fk, swing=-40 - 10 * fx, out=45 + 10 * abs(sx), elbow=30, side_bias=15 * sx)
+        _feet(spec, dz=0.10, dy=-0.03 * fx, dx=0.02 * sx, pitch=8, spread=0.03)
+        for i, n in enumerate(TAIL):
+            _add(fk, n, [(X, 12 + 2 * i), (Z, -4 * sx)])
+    elif kind == "touch":         # feet reach the ground ahead of the body
+        spec["hips"] = hips + Vector((0.01 * sx, -0.01 * fx, -0.03))
+        _add(fk, "hips", [(X, 2 + 6 * fx), (Y, -4 * sx)])
+        _arms(fk, swing=-30 - 10 * fx, out=30, elbow=30)
+        _feet(spec, dy=-0.05 * fx, dx=0.04 * sx, pitch=0, spread=0.02)
+        for n in TAIL:
+            _add(fk, n, [(X, 8)])
+    elif kind == "absorb":        # deep knee bend, hands come forward and down
+        spec["hips"] = hips + Vector((0.02 * sx, 0.02 - 0.02 * fx, -0.15))
+        _add(fk, "hips", [(X, 14 + 6 * fx), (Y, -6 * sx)])
+        _add(fk, "chest", [(X, 6)])
+        _add(fk, "neck", [(X, -8)])
+        _arms(fk, swing=-18, out=8, elbow=34)
+        _feet(spec, dy=-0.05 * fx, dx=0.04 * sx, spread=0.02)
+        for n in TAIL:
+            _add(fk, n, [(X, -6)])
+    return to_basis(solve(spec))
+
+
+def keyed(keys, fx, sx):
+    """keys: [(t, kind)], 'idle' = idle stance. Smooth blend between neighbours."""
+    cache = {}
+
+    def basis_of(kind):
+        if kind not in cache:
+            cache[kind] = to_basis(solve(idle(0.0))) if kind == "idle" \
+                else jump_key(kind, fx, sx)
+        return cache[kind]
+
+    def fn(t):
+        for (t0, k0), (t1, k1) in zip(keys, keys[1:]):
+            if t <= t1:
+                return blend(basis_of(k0), basis_of(k1), smooth((t - t0) / (t1 - t0)))
+        return basis_of(keys[-1][1])
+    return fn
+
+
+# one clip per direction: takeoff, air, landing. Same timing for all five so
+# the game can line them up with the physics jump.
+JUMP_FRAMES = 46
+JUMP_LIFTOFF, JUMP_TOUCHDOWN = 7, 31          # feet leave / meet the ground
+JUMP_KEYS = [(0, "idle"), (3, "push"), (JUMP_LIFTOFF, "launch"), (15, "air"),
+             (24, "fall"), (JUMP_TOUCHDOWN, "touch"), (36, "absorb"), (JUMP_FRAMES, "idle")]
+for _d, (_fx, _sx) in JUMP_DIRS.items():
+    CLIPS.append(("jump_" + _d, JUMP_FRAMES,
+                  keyed([(f / JUMP_FRAMES, k) for f, k in JUMP_KEYS], _fx, _sx), False))
+
 # ---- bake -------------------------------------------------------------------
 def fcurves_of(act):
     fc = getattr(act, "fcurves", None)
@@ -391,7 +508,7 @@ def bake(name, frames, fn):
     RIG.animation_data.action = act
     prev = {}
     for f in range(frames + 1):
-        basis = fn((f % frames) / frames)     # last frame repeats the first
+        basis = fn(f / frames)     # loops: t=1 is the same pose as t=0
         for pb in RIG.pose.bones:
             loc, rot = basis[pb.name]
             rot = rot.copy()
@@ -444,8 +561,9 @@ def render_checks():
         for view, off in views.items():
             cam.location = target + Vector(off)
             cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
-            for k in range(4):
-                f = round(frames * k / 4)
+            picks = [3, JUMP_LIFTOFF, 15, 24, JUMP_TOUCHDOWN, 36] if name.startswith("jump") \
+                else [round(frames * k / 4) for k in range(4)]
+            for k, f in enumerate(picks):
                 scene.frame_set(f)
                 scene.render.filepath = os.path.join(OUT, "renders", "anim_%s_%s_%d.png" % (name, view, k))
                 bpy.ops.render.render(write_still=True)
