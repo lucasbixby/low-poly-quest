@@ -164,7 +164,8 @@ TAIL_POINTS = [(0.0, 0.06, 0.47), (0.0, 0.117, 0.478), (0.0, 0.174, 0.481),
                (0.0, 0.69, 0.4)]
 TAIL_RINGS = len(TAIL_POINTS)   # 12 edge rings + the pointed tip vertex
 TAIL_SIDES = 6
-TAIL_R_ROOT, TAIL_R_TIP = 0.036, 0.011
+# thick for most of its length, tapering mainly in the last third
+TAIL_R_ROOT, TAIL_R_TIP = 0.045, 0.024
 # fur strip of the back image the tail's UVs are laid along (world z on the back)
 TAIL_UV_Z = (0.70, 0.95)
 TAIL_UV_HALF_PX = 14
@@ -187,7 +188,7 @@ def build_tail():
         tan = (cs[i + 1] - cs[i - 1] if i > 0 else cs[1] - cs[0]).normalized()
         n = tan.cross(X).normalized()
         t = i / (TAIL_RINGS - 1)
-        r = TAIL_R_ROOT + (TAIL_R_TIP - TAIL_R_ROOT) * t ** 0.8
+        r = TAIL_R_ROOT + (TAIL_R_TIP - TAIL_R_ROOT) * t ** 2.2
         ring = []
         for k in range(TAIL_SIDES):
             a = 2 * math.pi * k / TAIL_SIDES
