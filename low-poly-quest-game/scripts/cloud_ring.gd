@@ -5,12 +5,12 @@ class_name CloudRing
 ## A ring of low-poly cumulus clouds over the top half of the rolling
 ## cylinder.
 ##
-## The clouds sit on an arc concentric with the track's axis (local X),
-## well above the tallest houses. Every frame they follow the track's
-## roll, so they pass overhead as you walk, and its sideways shift. Only
-## the top half of the ring exists: a cloud that rolls off one end of the
-## arc (hidden below the far horizon of the cylinder) comes back in at the
-## other end, so the sky never runs out of clouds.
+## Each cloud has a fixed spot on a full ring concentric with the track's
+## axis (local X), well above the tallest houses, and turns with the
+## track's roll and sideways shift, so it passes overhead as you walk and
+## every place on the street always has the same sky above it. Only the
+## top half of the ring is shown: clouds shrink away as they roll toward
+## the bottom and grow back as they come up over the far horizon.
 ##
 ## The cloud shapes are generated here from clusters of jittered
 ## icospheres with flat-shaded faces and a squashed, flat-ish base. All
@@ -28,7 +28,7 @@ class_name CloudRing
 
 @export_group("Layout")
 ## Clouds on the ring.
-@export var cloud_count: int = 60:
+@export var cloud_count: int = 90:
 	set(v):
 		cloud_count = max(v, 0)
 		_queue_rebuild()
@@ -42,13 +42,18 @@ class_name CloudRing
 	set(v):
 		radius_max = v
 		_queue_rebuild()
-## How much of the ring holds clouds, in degrees, centered on straight
-## up. 230 = the top half plus a margin on each side so clouds wrap
-## around out of view, below the cylinder's horizon.
+## How much of the ring shows clouds, in degrees, centered on straight
+## up. 230 = the top half plus a margin on each side, where the clouds
+## shrink away (see end_fade_degrees).
 @export_range(60.0, 360.0) var arc_degrees: float = 230.0:
 	set(v):
 		arc_degrees = v
 		_queue_rebuild()
+## Over this many degrees at each end of the shown arc, clouds shrink
+## to nothing (or grow in). Clouds far to the left/right of the street
+## are past the cylinder's ends, where nothing hides them, so they
+## need to fade rather than just switch off.
+@export_range(0.0, 90.0) var end_fade_degrees: float = 40.0
 ## How far along the axis (left/right of the street) clouds spread.
 @export var spread_x: float = 170.0:
 	set(v):
@@ -85,7 +90,7 @@ class_name CloudRing
 ## Lower values make them lag behind, which reads as being farther away.
 @export var roll_follow: float = 1.0
 ## Slow drift along the ring on their own, in degrees per second.
-@export var drift_degrees_per_second: float = 0.3
+@export var drift_degrees_per_second: float = 0.0
 ## Follow the track's sideways shift (1 = fully).
 @export var shift_follow: float = 1.0
 
@@ -111,7 +116,7 @@ func _process(delta: float) -> void:
 		_drift += deg_to_rad(drift_degrees_per_second) * delta
 	var roll := _drift
 	if track != null:
-		roll += track.rotation.x * roll_follow
+		roll += _track_roll() * roll_follow
 		position.x = track.position.x * shift_follow
 	if is_equal_approx(roll, _last_roll):
 		return
@@ -136,15 +141,14 @@ func _rebuild() -> void:
 		meshes.append(_make_cloud_mesh(rng))
 		counts.append(0)
 
-	var half_arc := deg_to_rad(arc_degrees) * 0.5
 	for i in cloud_count:
 		var variant := i % variants
-		# Even spacing around the arc with jitter, so there are no big gaps.
+		# Even spacing around the ring with jitter, so there are no big gaps.
 		var t := (float(i) + rng.randf_range(0.1, 0.9)) / float(max(cloud_count, 1))
 		_clouds.append({
 			"variant": variant,
 			"slot": counts[variant],
-			"angle": lerpf(-half_arc, half_arc, t),
+			"angle": lerpf(-PI, PI, t),
 			"radius": rng.randf_range(radius_min, radius_max),
 			"x": rng.randf_range(-spread_x, spread_x),
 			# Mostly lined up with the street, like clouds on one wind.
@@ -170,17 +174,25 @@ func _rebuild() -> void:
 
 	var roll := _drift
 	if track != null:
-		roll += track.rotation.x * roll_follow
+		roll += _track_roll() * roll_follow
 	_place_clouds(roll)
+
+## The track's roll about its X axis, read straight from its basis
+## (-180..180 degrees, no Euler-angle surprises).
+func _track_roll() -> float:
+	var y := track.basis.y
+	return atan2(y.z, y.y)
 
 func _place_clouds(roll: float) -> void:
 	var half_arc := deg_to_rad(arc_degrees) * 0.5
 	for c in _clouds:
-		var a: float = c.angle + roll
+		var a: float = wrapf(c.angle + roll, -PI, PI)
+		var size: float = c.scale
 		if arc_degrees < 360.0:
-			a = wrapf(a, -half_arc, half_arc)
+			var fade := maxf(deg_to_rad(end_fade_degrees), 0.0001)
+			size *= smoothstep(0.0, 1.0, (half_arc - absf(a)) / fade)
 		var around := Basis(Vector3.RIGHT, a)
-		var b := around * Basis(Vector3.UP, c.yaw).scaled(Vector3.ONE * c.scale)
+		var b := around * Basis(Vector3.UP, c.yaw).scaled(Vector3.ONE * maxf(size, 0.0001))
 		var origin := around * Vector3(c.x, c.radius, 0.0)
 		_multimeshes[c.variant].set_instance_transform(c.slot, Transform3D(b, origin))
 
