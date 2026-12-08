@@ -116,6 +116,14 @@ signal engine_stopped
 @export var camera_fov_at_speed: float = 82.0
 @export var camera_follow: float = 6.0
 @export var mouse_sensitivity: float = 0.003
+## Camera collision: rays from just above the bike to the camera; if a
+## house wall (layer 2) or the ground (layer 1) is in the way, the
+## camera is pulled in in front of it right away, and slides back out
+## once it's clear.
+@export_flags_3d_physics var camera_collision_mask: int = 3
+@export var camera_radius: float = 0.4
+## How fast (0..1 of the full distance per second) it slides back out.
+@export var camera_return_rate: float = 1.5
 
 @export_group("Overhead camera")
 ## Street scene only: riding fast down the street (along the roll axis)
@@ -134,10 +142,13 @@ signal engine_stopped
 @export var overhead_rise_time: float = 2.0
 @export var overhead_fall_time: float = 0.9
 ## The overhead camera: pivot height above the bike, pitch, distance
-## back from the pivot, and field of view.
-@export var overhead_height: float = 28.0
-@export var overhead_pitch_deg: float = -70.0
-@export var overhead_distance: float = 12.0
+## back from the pivot, and field of view. The defaults put it about
+## 15 m above the bike for everyday riding; for a wider "see the
+## traffic coming" view (e.g. a driving challenge) about 28 / -70 / 12
+## puts it roughly 39 m up.
+@export var overhead_height: float = 9.0
+@export var overhead_pitch_deg: float = -58.0
+@export var overhead_distance: float = 7.0
 @export var overhead_fov: float = 75.0
 ## Ground this much higher than the track's road radius counts as the
 ## sidewalk (road is 40 m from the axis, sidewalks 40.9 m).
@@ -187,6 +198,8 @@ var _cam_pitch_offset: float = 0.0
 var _overhead: float = 0.0
 var _overhead_on: bool = false
 var _cam_base: Vector3
+## 0..1 of the wanted camera distance that's clear of walls (eased).
+var _cam_clear: float = 1.0
 var _on_sidewalk: bool = false
 
 var _audio_playback: AudioStreamGeneratorPlayback
@@ -559,7 +572,43 @@ func _update_camera(delta: float) -> void:
 	_camera_rig.rotation = rig_rot
 	var chase_distance := camera_distance + camera_speed_pullback * speed_frac
 	_camera.position = Vector3(0.0, 0.0, lerpf(chase_distance, overhead_distance, o))
+	_keep_camera_clear(delta)
 	_camera.fov = lerpf(lerpf(camera_fov, camera_fov_at_speed, speed_frac), overhead_fov, o)
+
+## Pulls the camera in along the line from just above the bike to where
+## it wants to be, so it never ends up inside a house.
+func _keep_camera_clear(delta: float) -> void:
+	var anchor := global_position + Vector3.UP * camera_height
+	var wanted := _camera.global_position
+	var line := wanted - anchor
+	var length := line.length()
+	if length < 0.01:
+		return
+	var dir := line / length
+	var side := dir.cross(Vector3.UP)
+	if side.length_squared() < 0.0001:
+		side = Vector3.RIGHT
+	side = side.normalized()
+	var up := side.cross(dir).normalized()
+	var space := get_world_3d().direct_space_state
+	var allowed := length
+	# Center ray plus four offset by camera_radius, so the camera acts
+	# like a small ball and can't slip through thin gaps.
+	for offset in [Vector3.ZERO, side, -side, up, -up]:
+		var start: Vector3 = anchor + offset * camera_radius
+		var query := PhysicsRayQueryParameters3D.create(
+			start, start + dir * (length + camera_radius), camera_collision_mask, [get_rid()])
+		query.hit_back_faces = true
+		var hit := space.intersect_ray(query)
+		if not hit.is_empty():
+			allowed = minf(allowed, start.distance_to(hit.position) - camera_radius)
+	var frac := clampf(allowed / length, 0.0, 1.0)
+	if frac < _cam_clear:
+		_cam_clear = frac
+	else:
+		_cam_clear = move_toward(_cam_clear, frac, camera_return_rate * delta)
+	if _cam_clear < 1.0:
+		_camera.global_position = anchor + line * _cam_clear
 
 ## Decides whether the overhead street view should be on and eases
 ## _overhead toward it. Only in the rolling street (track set).
@@ -586,6 +635,7 @@ func _snap_camera() -> void:
 	_camera_rig.global_position = _cam_base
 	_camera_rig.rotation = Vector3(deg_to_rad(camera_pitch_deg), rotation.y + PI, 0.0)
 	_camera.position = Vector3(0.0, 0.0, camera_distance)
+	_cam_clear = 1.0
 
 ## Simple synthesized putt-putt: one firing per two crank turns.
 func _fill_engine_audio() -> void:
