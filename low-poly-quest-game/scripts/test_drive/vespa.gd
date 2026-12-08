@@ -117,6 +117,32 @@ signal engine_stopped
 @export var camera_follow: float = 6.0
 @export var mouse_sensitivity: float = 0.003
 
+@export_group("Overhead camera")
+## Street scene only: riding fast down the street (along the roll axis)
+## eases the camera up into a high view looking down the road ahead.
+## Crossing the street, slowing down, or riding on the sidewalk eases
+## it back to the normal chase camera.
+@export var overhead_enabled: bool = true
+## Speed (m/s) to go up, and the lower speed that brings it back down
+## (the gap stops it bobbing when you hover around one speed).
+@export var overhead_enter_speed: float = 12.0
+@export var overhead_exit_speed: float = 8.0
+## How far off straight down the street you can point and stay up
+## (degrees). Steering further across the street brings it back down.
+@export var overhead_max_angle_deg: float = 30.0
+## Seconds to blend up, and back down.
+@export var overhead_rise_time: float = 1.6
+@export var overhead_fall_time: float = 0.9
+## The overhead camera: pivot height above the bike, pitch, distance
+## back from the pivot, and field of view.
+@export var overhead_height: float = 9.0
+@export var overhead_pitch_deg: float = -52.0
+@export var overhead_distance: float = 12.0
+@export var overhead_fov: float = 66.0
+## Ground this much higher than the track's road radius counts as the
+## sidewalk (road is 40 m from the axis, sidewalks 40.9 m).
+@export var sidewalk_rise: float = 0.4
+
 @export_group("Engine sound")
 @export var engine_sound: bool = true
 @export var engine_volume_db: float = -8.0
@@ -157,6 +183,11 @@ var _last_speed: float = 0.0
 var _wheel_angle: float = 0.0
 var _cam_yaw_offset: float = 0.0
 var _cam_pitch_offset: float = 0.0
+## 0 = normal chase camera, 1 = overhead street view (eased).
+var _overhead: float = 0.0
+var _overhead_on: bool = false
+var _cam_base: Vector3
+var _on_sidewalk: bool = false
 
 var _audio_playback: AudioStreamGeneratorPlayback
 var _audio_phase: float = 0.0
@@ -188,6 +219,8 @@ func mount() -> void:
 		_rider_anim.play(&"ride_sit")
 	_cam_yaw_offset = 0.0
 	_cam_pitch_offset = 0.0
+	_overhead = 0.0
+	_overhead_on = false
 	_snap_camera()
 	_camera.current = true
 	start_engine()
@@ -353,6 +386,7 @@ func _move_on_track(delta: float) -> void:
 		var center := track.global_position
 		radius = Vector2(hit.position.y - center.y, hit.position.z - center.z).length()
 		global_position.y = hit.position.y
+		_on_sidewalk = radius > track.default_radius + sidewalk_rise
 	track.roll_distance(step.z, radius)
 	var moved: float = track.shift_distance(step.x)
 	# Sideways limit (house fronts) reached: scrub off the blocked part.
@@ -511,18 +545,45 @@ func _update_camera(delta: float) -> void:
 		_cam_pitch_offset = lerpf(_cam_pitch_offset, 0.0, back)
 	var t := 1.0 - exp(-camera_follow * delta)
 	var target_pos := global_position + Vector3.UP * camera_height
-	_camera_rig.global_position = _camera_rig.global_position.lerp(target_pos, t)
+	_update_overhead(delta)
+	var o := smoothstep(0.0, 1.0, _overhead)
+	# The chase pivot follows the bike smoothly; the overhead lift goes
+	# on top of it so the rise follows the eased blend without lag.
+	_cam_base = _cam_base.lerp(target_pos, t)
+	_camera_rig.global_position = _cam_base + Vector3.UP * (overhead_height - camera_height) * o
 	var yaw := rotation.y + PI + _cam_yaw_offset
 	var rig_rot := _camera_rig.rotation
 	rig_rot.y = lerp_angle(rig_rot.y, yaw, t)
-	rig_rot.x = deg_to_rad(camera_pitch_deg) + _cam_pitch_offset
+	rig_rot.x = deg_to_rad(lerpf(camera_pitch_deg, overhead_pitch_deg, o)) + _cam_pitch_offset
 	rig_rot.z = 0.0
 	_camera_rig.rotation = rig_rot
-	_camera.position = Vector3(0.0, 0.0, camera_distance + camera_speed_pullback * speed_frac)
-	_camera.fov = lerpf(camera_fov, camera_fov_at_speed, speed_frac)
+	var chase_distance := camera_distance + camera_speed_pullback * speed_frac
+	_camera.position = Vector3(0.0, 0.0, lerpf(chase_distance, overhead_distance, o))
+	_camera.fov = lerpf(lerpf(camera_fov, camera_fov_at_speed, speed_frac), overhead_fov, o)
+
+## Decides whether the overhead street view should be on and eases
+## _overhead toward it. Only in the rolling street (track set).
+func _update_overhead(delta: float) -> void:
+	if not overhead_enabled or track == null:
+		_overhead_on = false
+	else:
+		var forward := global_basis.z
+		forward.y = 0.0
+		forward = forward.normalized()
+		# The street runs along world Z (the track's roll direction).
+		var along := absf(forward.z) >= cos(deg_to_rad(overhead_max_angle_deg))
+		var fast := _speed >= (overhead_exit_speed if _overhead_on else overhead_enter_speed)
+		_overhead_on = along and fast and not _on_sidewalk and is_grounded()
+	var rate := 1.0 / maxf(overhead_rise_time if _overhead_on else overhead_fall_time, 0.01)
+	_overhead = move_toward(_overhead, 1.0 if _overhead_on else 0.0, rate * delta)
+
+## 0..1 how far the camera is into the overhead street view.
+func get_overhead_blend() -> float:
+	return _overhead
 
 func _snap_camera() -> void:
-	_camera_rig.global_position = global_position + Vector3.UP * camera_height
+	_cam_base = global_position + Vector3.UP * camera_height
+	_camera_rig.global_position = _cam_base
 	_camera_rig.rotation = Vector3(deg_to_rad(camera_pitch_deg), rotation.y + PI, 0.0)
 	_camera.position = Vector3(0.0, 0.0, camera_distance)
 
