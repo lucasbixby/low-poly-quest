@@ -1,4 +1,4 @@
-"""Build the 11 low-poly shop signs that go above the house doors, save
+"""Build the 12 low-poly shop signs that go above the house doors, save
 signs.blend and export one .glb per sign into the Godot project
 (low-poly-quest-game/assets/objects/signs/).
 
@@ -67,6 +67,8 @@ SIGNS = [
      (0.97, 0.97, 0.95), (0.10, 0.52, 0.55), (0.98, 0.98, 0.96), "bike"),
     ("Lab",           "LAB",        "",      6.4, "rect",     "sans",
      (0.20, 0.45, 0.75), (0.95, 0.97, 0.98), (0.12, 0.35, 0.65), "flask"),
+    ("Hotel",         "HOTEL",      "",      8.4, "stars",    "serif",
+     (0.85, 0.68, 0.25), (0.36, 0.06, 0.12), (0.98, 0.93, 0.78), "bed"),
 ]
 
 # ---- materials ---------------------------------------------------------------
@@ -418,7 +420,21 @@ def icon_flask():
     return [(merge([neck, lip, body]), glass), (juice, liquid), (bubbles, liquid)]
 
 
-ICONS = {"apple": icon_apple, "hanger": icon_hanger, "gear": icon_gear, "crate": icon_crate,
+def icon_bed():
+    wood = mat((0.45, 0.27, 0.14))
+    sheet = mat((0.97, 0.96, 0.93), 0.8)
+    blanket = mat((0.85, 0.68, 0.25), 0.5)
+    head = cube((0.16, 0.16, 1.0), (-0.72, -0.08, 0.05))     # headboard
+    foot = cube((0.14, 0.16, 0.6), (0.74, -0.08, -0.15))      # footboard
+    legs = [cube((0.14, 0.16, 0.25), (x, -0.08, -0.55)) for x in (-0.72, 0.74)]
+    frame = cube((1.5, 0.16, 0.14), (0.0, -0.08, -0.38))
+    mattress = cube((1.36, 0.2, 0.26), (0.0, -0.12, -0.18))
+    pillow = ico(0.24, (-0.45, -0.22, 0.02), (1.0, 0.35, 0.55))
+    cover = cube((0.9, 0.24, 0.3), (0.25, -0.16, -0.12))
+    return [(merge([head, foot, frame] + legs), wood), (merge([mattress, pillow]), sheet), (cover, blanket)]
+
+
+ICONS = {"bed": icon_bed, "apple": icon_apple, "hanger": icon_hanger, "gear": icon_gear, "crate": icon_crate,
          "cocktail": icon_cocktail, "cutlery": icon_cutlery, "hammer": icon_hammer,
          "briefcase": icon_briefcase, "coin": icon_coin, "bike": icon_bike, "flask": icon_flask}
 
@@ -428,7 +444,7 @@ def outline(shape, w, h, inset=0.0):
     w, h = w - 2 * inset, h - 2 * inset
     if shape == "rect":
         return rounded_rect(w, h, 0.06, Z0)
-    if shape == "round":
+    if shape in ("round", "stars"):
         return rounded_rect(w, h, 0.45 - inset * 0.5, Z0, 3)
     if shape == "pill":
         return rounded_rect(w, h, h / 2, Z0, 5)
@@ -473,6 +489,16 @@ def build_sign(spec, x_offset):
         # chimney
         extra_plate.append(cube((0.4, PLATE_D, 1.0), (W / 2 - 0.55, -PLATE_D / 2, Z0 + H / 2 + 0.5)))
         extra_panel.append(cube((0.48, 0.05, 0.12), (W / 2 - 0.55, -PLATE_D - 0.02, Z0 + H / 2 + 0.85)))
+    if shape == "stars":            # hotel: three gold stars on top
+        for i, sx in enumerate((-1.0, 0.0, 1.0)):
+            r_out = 0.42 if sx == 0.0 else 0.34
+            cz = Z0 + H / 2 + r_out * 0.85 + (0.08 if sx == 0.0 else 0.0)
+            pts = []
+            for k in range(10):
+                a = math.pi / 2 + k * math.pi / 5
+                r = r_out if k % 2 == 0 else r_out * 0.45
+                pts.append((sx * 1.05 + math.cos(a) * r, cz + math.sin(a) * r))
+            extra_plate.append(prism_y(pts, 0.0, -PLATE_D - 0.04))
     if shape == "pill":             # bar: thin neon tube around the edge
         ring = rounded_rect(W - 0.34, H - 0.34, (H - 0.34) / 2, Z0, 5)
         tube = []
