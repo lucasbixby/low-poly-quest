@@ -3,8 +3,8 @@ extends Node
 
 ## Lets the chimp walk into the houses on the street.
 ##
-## Walk up to a house's front door (on foot, not on a Vespa) and you go
-## inside that house type's interior (scenes/interiors/
+## Walk up to a house's front door (on foot, not on a Vespa) and press
+## E (the "interact" action) to go inside that house type's interior (scenes/interiors/
 ## house_var_N_interior.tscn, N from the Blender name "single house var
 ## N ..."). Inside, walk back into the door to come out again, standing
 ## in front of the same door.
@@ -28,8 +28,8 @@ signal left_house
 @export var interior_path_pattern: String = "res://scenes/interiors/house_var_%d_interior.tscn"
 ## Where the interiors are put, far away from the street's collision.
 @export var interior_origin: Vector3 = Vector3(0, -3000, 0)
-## How close to the door (in front of it) you have to get (m).
-@export var enter_distance: float = 3.2
+## How close to the door (in front of it) you have to be to press E (m).
+@export var enter_distance: float = 4.0
 ## Where you stand after coming out, in front of the door (m).
 @export var exit_distance: float = 6.0
 
@@ -40,7 +40,8 @@ signal left_house
 var _doors: Array[Dictionary] = []
 var _interior: HouseInterior
 var _inside_door: Dictionary = {}
-var _armed: bool = true
+## The door you're standing at (empty when you're not at one).
+var _near_door: Dictionary = {}
 var _hud: CanvasLayer
 var _hint: Label
 var _hint_timer: float = 0.0
@@ -94,27 +95,28 @@ func _add_door(house: Node3D) -> void:
 	push_warning("HouseDoors: no door found on %s" % house.name)
 
 func _physics_process(_delta: float) -> void:
+	_near_door = _find_near_door()
+
+## The door the on-foot chimp is standing in front of, or {} if none
+## (or if you're riding a Vespa / already inside).
+func _find_near_door() -> Dictionary:
 	if _interior or player == null or track == null:
-		return
+		return {}
 	if player.process_mode == Node.PROCESS_MODE_DISABLED:
-		return   # On a Vespa (VespaSpawner pauses the walking chimp).
+		return {}   # On a Vespa (VespaSpawner pauses the walking chimp).
 	if vespa_spawner and vespa_spawner.has_method("get_current_vespa") and vespa_spawner.get_current_vespa() != null:
-		return
+		return {}
 	var feet := _feet()
-	var near_any := false
 	for door in _doors:
 		var f := _door_frame(door)
 		var d: Vector3 = feet - f.origin
 		var out := d.dot(f.normal)
-		var side := d.dot(f.side)
-		var up := d.dot(f.up)
-		if absf(side) < f.half_width and out > -1.0 and out < enter_distance + 1.0 and absf(up) < 5.0:
-			near_any = true
-			if _armed and out < enter_distance:
-				enter(door)
-				return
-	if not near_any:
-		_armed = true
+		if absf(d.dot(f.side)) < f.half_width and out > -1.0 and out < enter_distance and absf(d.dot(f.up)) < 5.0:
+			return door
+	return {}
+
+func is_at_door() -> bool:
+	return not _near_door.is_empty()
 
 ## World-space door: origin (bottom center), outward normal, sideways
 ## axis, up, and half width in meters.
@@ -133,7 +135,6 @@ func enter(door: Dictionary) -> void:
 	var scene := _interior_scene(door.var)
 	if scene == null:
 		_show_hint("No inside for this house yet (house var %d)." % door.var)
-		_armed = false
 		return
 	_inside_door = door
 	_set_street_active(false)
@@ -156,7 +157,7 @@ func leave() -> void:
 	_interior = null
 	_set_street_active(true)
 	# Slide the street so you stand in front of the door you came in
-	# through, facing away from it, out of reach of its trigger.
+	# through, facing away from it.
 	var f := _door_frame(_inside_door)
 	var feet := _feet()
 	var target: Vector3 = feet - f.normal * exit_distance
@@ -168,7 +169,7 @@ func leave() -> void:
 	var model := player.get_node_or_null("Model")
 	if model and model.has_method("snap_facing"):
 		model.snap_facing()
-	_armed = false
+	_near_door = {}
 	_inside_door = {}
 	left_house.emit()
 
@@ -176,6 +177,15 @@ func _on_exit_requested() -> void:
 	leave()
 
 func _unhandled_input(event: InputEvent) -> void:
+	# E at a door goes inside. This node comes after VespaSpawner in the
+	# scene, so it sees the key first and keeps it from also trying to
+	# get on a Vespa.
+	if event.is_action_pressed("interact") and not _interior:
+		_near_door = _find_near_door()
+		if not _near_door.is_empty():
+			get_viewport().set_input_as_handled()
+			enter(_near_door)
+			return
 	# The street player (which normally toggles the mouse) is paused
 	# while you're inside.
 	if _interior and event.is_action_pressed("ui_cancel"):
@@ -184,7 +194,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_hint_timer -= delta
-	_hint.visible = _hint_timer > 0.0
+	if _hint_timer <= 0.0 and is_at_door():
+		_hint.text = "Press E to go inside"
+		_hint.visible = true
+	else:
+		_hint.visible = _hint_timer > 0.0
 
 func _set_street_active(active: bool) -> void:
 	for n in hide_while_inside:
