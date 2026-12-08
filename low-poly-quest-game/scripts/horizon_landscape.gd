@@ -41,6 +41,25 @@ class_name HorizonLandscape
 		random_seed = v
 		_queue_rebuild()
 
+@export_group("Far range")
+## A second, paler mountain range behind the main one.
+@export var far_range_enabled: bool = true:
+	set(v):
+		far_range_enabled = v
+		_queue_rebuild()
+@export var far_range_radius: float = 1900.0:
+	set(v):
+		far_range_radius = v
+		_queue_rebuild()
+@export_range(0.5, 40.0) var far_range_height_degrees: float = 21.0:
+	set(v):
+		far_range_height_degrees = v
+		_queue_rebuild()
+@export var far_range_color: Color = Color(0.64, 0.68, 0.80):
+	set(v):
+		far_range_color = v
+		_queue_rebuild()
+
 @export_group("Mountains")
 @export var mountains_enabled: bool = true:
 	set(v):
@@ -75,7 +94,7 @@ class_name HorizonLandscape
 	set(v):
 		hills_radius = v
 		_queue_rebuild()
-@export_range(0.5, 30.0) var hills_height_degrees: float = 3.5:
+@export_range(0.5, 30.0) var hills_height_degrees: float = 5.0:
 	set(v):
 		hills_height_degrees = v
 		_queue_rebuild()
@@ -102,6 +121,43 @@ class_name HorizonLandscape
 		trees_color = v
 		_queue_rebuild()
 
+@export_group("Fields and roads")
+## Patchwork farmland in front of the treeline, below the horizon, with
+## a winding road and a few farmhouses.
+@export var fields_enabled: bool = true:
+	set(v):
+		fields_enabled = v
+		_queue_rebuild()
+@export var fields_radius: float = 650.0:
+	set(v):
+		fields_radius = v
+		_queue_rebuild()
+## Colours the field patches pick from.
+@export var field_colors: PackedColorArray = PackedColorArray([
+		Color(0.44, 0.58, 0.36), Color(0.52, 0.62, 0.38), Color(0.62, 0.62, 0.42),
+		Color(0.40, 0.54, 0.34), Color(0.56, 0.56, 0.40), Color(0.48, 0.60, 0.42)]):
+	set(v):
+		field_colors = v
+		_queue_rebuild()
+## Roads through the fields and winding up the hills.
+@export var roads_enabled: bool = true:
+	set(v):
+		roads_enabled = v
+		_queue_rebuild()
+## Winding roads drawn on the hills.
+@export_range(0, 12) var hill_road_count: int = 5:
+	set(v):
+		hill_road_count = v
+		_queue_rebuild()
+@export var road_color: Color = Color(0.40, 0.40, 0.42):
+	set(v):
+		road_color = v
+		_queue_rebuild()
+@export_range(0, 60) var farmhouse_count: int = 24:
+	set(v):
+		farmhouse_count = v
+		_queue_rebuild()
+
 ## Haze fades in over this many degrees under the horizon.
 const HAZE_BAND_DEGREES := 4.0
 ## Lit and shadow side brightness of each slope.
@@ -109,15 +165,22 @@ const LIT := 1.08
 const SHADE := 0.80
 ## How much of the haze colour the bottom of each layer gets (farther
 ## layers are hazier).
+const FAR_RANGE_HAZE := 0.85
 const MOUNTAINS_HAZE := 0.6
 const HILLS_HAZE := 0.45
 const TREES_HAZE := 0.3
 ## How far below the horizon each layer reaches, in degrees. The treeline
 ## goes a long way down so it also covers the empty space below the
 ## horizon past the ends of the street.
+const FAR_RANGE_DEPTH := 6.0
 const MOUNTAINS_DEPTH := 6.0
 const HILLS_DEPTH := 8.0
 const TREES_DEPTH := 60.0
+## Field rows, in degrees below the horizon (top of first row to bottom of
+## last). Rows get taller lower down, like ground seen in perspective.
+const FIELD_ROWS := [0.12, 0.7, 1.6, 3.0, 5.0, 8.5, 13.0]
+const FIELDS_DEPTH := 60.0
+const FIELDS_HAZE := 0.4
 
 var _material: ShaderMaterial
 var _layers: Array[MeshInstance3D] = []
@@ -175,6 +238,11 @@ func _rebuild() -> void:
 	var rng := RandomNumberGenerator.new()
 	# Back to front so the nearest layer is drawn last (depth sorts it
 	# anyway; the order just keeps the node list readable).
+	if far_range_enabled:
+		rng.seed = random_seed * 1013 + 5
+		_add_layer("FarRange", _mountain_profile(rng), far_range_radius,
+				far_range_height_degrees, far_range_color, FAR_RANGE_DEPTH,
+				FAR_RANGE_HAZE, mountains_snow)
 	if mountains_enabled:
 		rng.seed = random_seed * 1013 + 1
 		_add_layer("Mountains", _mountain_profile(rng), mountains_radius,
@@ -182,12 +250,18 @@ func _rebuild() -> void:
 				mountains_snow)
 	if hills_enabled:
 		rng.seed = random_seed * 1013 + 2
-		_add_layer("Hills", _hill_profile(rng), hills_radius,
+		var hills := _hill_profile(rng)
+		_add_layer("Hills", hills, hills_radius,
 				hills_height_degrees, hills_color, HILLS_DEPTH, HILLS_HAZE, false)
+		if roads_enabled and hill_road_count > 0:
+			_add_hill_roads(hills, rng)
 	if trees_enabled:
 		rng.seed = random_seed * 1013 + 3
 		_add_layer("Treeline", _tree_profile(rng), trees_radius,
 				trees_height_degrees, trees_color, TREES_DEPTH, TREES_HAZE, false)
+	if fields_enabled:
+		rng.seed = random_seed * 1013 + 4
+		_add_fields(rng)
 	_process(0.0)
 
 
@@ -343,6 +417,13 @@ func _add_layer(layer_name: String, profile: PackedVector2Array, radius: float,
 		if snow:
 			_add_snow(verts, colors, p0, p1, radius * 0.996, top_scale, k)
 
+	_add_mesh(layer_name, verts, colors, radius, top_scale, bottom)
+
+
+func _add_mesh(layer_name: String, verts: PackedVector3Array,
+		colors: PackedColorArray, radius: float, top: float, bottom: float) -> void:
+	if verts.is_empty():
+		return
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -352,7 +433,7 @@ func _add_layer(layer_name: String, profile: PackedVector2Array, radius: float,
 	mesh.surface_set_material(0, _material)
 	# The ring is huge and moves with the camera; never cull it.
 	mesh.custom_aabb = AABB(Vector3(-radius * 1.1, bottom * 1.1, -radius * 1.1),
-			Vector3(radius * 2.2, top_scale - bottom * 1.1 + 1.0, radius * 2.2))
+			Vector3(radius * 2.2, top - bottom * 1.1 + 1.0, radius * 2.2))
 
 	var mi := MeshInstance3D.new()
 	mi.name = layer_name
@@ -360,6 +441,162 @@ func _add_layer(layer_name: String, profile: PackedVector2Array, radius: float,
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi, false, Node.INTERNAL_MODE_BACK)
 	_layers.append(mi)
+
+
+# --- Roads, fields and farmhouses ---------------------------------------
+
+## Height (0..1) of a profile at an angle, by straight-line interpolation.
+func _profile_at(profile: PackedVector2Array, deg: float) -> float:
+	deg = fposmod(deg, 360.0)
+	for i in profile.size() - 1:
+		if deg <= profile[i + 1].x:
+			var span := profile[i + 1].x - profile[i].x
+			var t := 0.0 if span <= 0.0 else (deg - profile[i].x) / span
+			return lerpf(profile[i].y, profile[i + 1].y, t)
+	return profile[0].y
+
+
+## Thin roads that wind up across the hill faces and back down.
+func _add_hill_roads(profile: PackedVector2Array, rng: RandomNumberGenerator) -> void:
+	var radius := hills_radius * 0.997
+	var top_scale := hills_radius * tan(deg_to_rad(hills_height_degrees))
+	var width := top_scale * 0.07
+	var verts := PackedVector3Array()
+	var colors := PackedColorArray()
+	var c := Color(road_color.r, road_color.g, road_color.b, HILLS_HAZE * 0.3)
+	for r in hill_road_count:
+		var start := rng.randf_range(0.0, 360.0)
+		var length := rng.randf_range(14.0, 30.0)
+		var turns := rng.randi_range(1, 3)
+		var peak := rng.randf_range(0.5, 0.8)
+		var steps := int(length / 0.4)
+		var prev_a := 0.0
+		var prev_h := 0.0
+		for i in steps + 1:
+			var s := float(i) / steps
+			var a := start + s * length
+			# Climbs and drops `turns` times, staying under the hilltop.
+			var f := lerpf(0.05, peak, 0.5 - 0.5 * cos(s * TAU * turns))
+			var h := _profile_at(profile, a) * f * top_scale
+			if i > 0:
+				var p0 := _ring_point(prev_a, radius)
+				var p1 := _ring_point(a, radius)
+				_quad(verts, colors,
+						p0 + Vector3.UP * (prev_h + width * 0.5), p1 + Vector3.UP * (h + width * 0.5),
+						p1 + Vector3.UP * (h - width * 0.5), p0 + Vector3.UP * (prev_h - width * 0.5),
+						c, c, c, c)
+			prev_a = a
+			prev_h = h
+	_add_mesh("HillRoads", verts, colors, radius, top_scale, 0.0)
+
+
+## Patchwork fields below the horizon, a winding road through them and
+## little farmhouses beside it. Sits in front of the treeline.
+func _add_fields(rng: RandomNumberGenerator) -> void:
+	var radius := fields_radius
+	var verts := PackedVector3Array()
+	var colors := PackedColorArray()
+	var rows: Array = FIELD_ROWS
+	var depth := func(deg: float) -> float:
+		return -radius * tan(deg_to_rad(deg))
+
+	# Field patches, row by row. Upper (farther) rows are hazier.
+	var palette := field_colors if not field_colors.is_empty() \
+			else PackedColorArray([fields_base_color()])
+	for r in rows.size() - 1:
+		var y0: float = depth.call(rows[r])
+		var y1: float = depth.call(rows[r + 1])
+		var haze := FIELDS_HAZE * (1.0 - float(r) / (rows.size() - 1))
+		var a := rng.randf_range(0.0, 4.0)
+		var first := a
+		while a < first + 360.0:
+			var w := minf(rng.randf_range(5.0, 16.0) / (1.0 + r * 0.2), first + 360.0 - a)
+			var base: Color = palette[rng.randi() % palette.size()]
+			var k := rng.randf_range(0.97, 1.03)
+			var c := Color(base.r * k, base.g * k, base.b * k, haze)
+			_ring_quad(verts, colors, a, a + w, y0, y1, radius, c)
+			a += w
+	# Plain ground below the last row, down out of sight.
+	var g := field_colors[0] if not field_colors.is_empty() else fields_base_color()
+	var gc := Color(g.r * 0.85, g.g * 0.85, g.b * 0.85, 0.0)
+	_ring_quad(verts, colors, 0.0, 360.0, depth.call(rows[rows.size() - 1]),
+			depth.call(FIELDS_DEPTH), radius, gc, 3.0)
+
+	if roads_enabled:
+		_add_field_road(verts, colors, rng, radius * 0.998)
+	_add_mesh("Fields", verts, colors, radius, 0.0, depth.call(FIELDS_DEPTH))
+
+
+func fields_base_color() -> Color:
+	return Color(0.42, 0.58, 0.32)
+
+
+## Quad between two angles and two heights, split into chunks of at most
+## `step` degrees so it follows the ring's curve.
+func _ring_quad(verts: PackedVector3Array, colors: PackedColorArray, a0: float,
+		a1: float, y0: float, y1: float, radius: float, c: Color, step: float = 3.0) -> void:
+	var n := maxi(1, ceili((a1 - a0) / step))
+	for i in n:
+		var s0 := lerpf(a0, a1, float(i) / n)
+		var s1 := lerpf(a0, a1, float(i + 1) / n)
+		var p0 := _ring_point(s0, radius)
+		var p1 := _ring_point(s1, radius)
+		_quad(verts, colors, p0 + Vector3.UP * y0, p1 + Vector3.UP * y0,
+				p1 + Vector3.UP * y1, p0 + Vector3.UP * y1, c, c, c, c)
+
+
+## One road weaving all the way round through the fields, plus farmhouses
+## along it.
+func _add_field_road(verts: PackedVector3Array, colors: PackedColorArray,
+		rng: RandomNumberGenerator, radius: float) -> void:
+	var noise := _ring_noise(rng.randi(), 9.0)
+	var road_deg := func(a: float) -> float:
+		# Degrees below the horizon: wanders between the upper rows.
+		return clampf(1.6 + noise.call(a) * 2.4, 0.35, 4.5)
+	var y := func(deg: float) -> float:
+		return -radius * tan(deg_to_rad(deg))
+	var step := 0.5
+	var a := 0.0
+	while a < 360.0:
+		var d0: float = road_deg.call(a)
+		var d1: float = road_deg.call(a + step)
+		# Wider when lower (closer), like perspective.
+		var w0 := 0.10 + d0 * 0.05
+		var w1 := 0.10 + d1 * 0.05
+		var haze := FIELDS_HAZE * clampf(1.0 - d0 / 4.0, 0.0, 1.0) * 0.7
+		var c := Color(road_color.r, road_color.g, road_color.b, haze)
+		var p0 := _ring_point(a, radius)
+		var p1 := _ring_point(a + step, radius)
+		_quad(verts, colors,
+				p0 + Vector3.UP * y.call(d0 - w0), p1 + Vector3.UP * y.call(d1 - w1),
+				p1 + Vector3.UP * y.call(d1 + w1), p0 + Vector3.UP * y.call(d0 + w0),
+				c, c, c, c)
+		a += step
+
+	# Farmhouses: white walls, red or brown roofs, standing by the road.
+	var house_r := radius * 0.998
+	for i in farmhouse_count:
+		var ha := rng.randf_range(0.0, 360.0)
+		var d: float = road_deg.call(ha) - 0.12
+		var base_y: float = y.call(d)
+		var size := (0.35 + d * 0.12) * rng.randf_range(0.8, 1.3)
+		var w := size * rng.randf_range(0.9, 1.6)
+		var wall_h := radius * tan(deg_to_rad(size * 0.45))
+		var roof_h := radius * tan(deg_to_rad(size * 0.35))
+		var haze := FIELDS_HAZE * clampf(1.0 - d / 4.0, 0.0, 1.0) * 0.7
+		var wall := Color(0.86, 0.84, 0.78, haze)
+		var roof_base := Color(0.62, 0.24, 0.20) if rng.randf() < 0.6 else Color(0.42, 0.30, 0.24)
+		var roof := Color(roof_base.r, roof_base.g, roof_base.b, haze)
+		var l := _ring_point(ha, house_r)
+		var r := _ring_point(ha + w, house_r)
+		var m := _ring_point(ha + w * 0.5, house_r)
+		_quad(verts, colors, l + Vector3.UP * (base_y + wall_h), r + Vector3.UP * (base_y + wall_h),
+				r + Vector3.UP * base_y, l + Vector3.UP * base_y, wall, wall, wall, wall)
+		var eave := 0.08 * w
+		var le := _ring_point(ha - eave, house_r)
+		var re := _ring_point(ha + w + eave, house_r)
+		_tri(verts, colors, le + Vector3.UP * (base_y + wall_h), m + Vector3.UP * (base_y + wall_h + roof_h),
+				re + Vector3.UP * (base_y + wall_h), roof, roof, roof)
 
 
 ## A light cap on the upper part of a slope, for peaks above 75% height.
