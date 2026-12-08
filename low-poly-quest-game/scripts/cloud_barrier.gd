@@ -40,25 +40,25 @@ class_name CloudBarrier
 ## Cloud heights (centre, metres; the street top is at about y = 41).
 ## Near the inner edge clouds sit around `inner_height`, rising to
 ## `outer_height` at the outer edge.
-@export var inner_height: float = 0.0:
+@export var inner_height: float = -28.0:
 	set(v):
 		inner_height = v
 		_queue_rebuild()
-@export var outer_height: float = 22.0:
+@export var outer_height: float = -22.0:
 	set(v):
 		outer_height = v
 		_queue_rebuild()
 ## Random up/down spread around that height.
-@export var height_jitter: float = 10.0:
+@export var height_jitter: float = 8.0:
 	set(v):
 		height_jitter = v
 		_queue_rebuild()
 ## Cloud size range (1 = about 40 m long, 18 m tall).
-@export var size_min: float = 1.6:
+@export var size_min: float = 1.2:
 	set(v):
 		size_min = v
 		_queue_rebuild()
-@export var size_max: float = 3.4:
+@export var size_max: float = 2.6:
 	set(v):
 		size_max = v
 		_queue_rebuild()
@@ -70,7 +70,7 @@ class_name CloudBarrier
 		floor_enabled = v
 		_queue_rebuild()
 ## Height of the cloud floor (metres).
-@export var floor_height: float = -2.0:
+@export var floor_height: float = -32.0:
 	set(v):
 		floor_height = v
 		_queue_rebuild()
@@ -96,12 +96,22 @@ class_name CloudBarrier
 		_queue_rebuild()
 
 @export_group("Look")
-## Fully solid by default so nothing shows through the bank.
-@export_range(0.0, 1.0) var opacity: float = 1.0:
+## Nearly solid, so little shows through the bank.
+@export_range(0.0, 1.0) var opacity: float = 0.95:
 	set(v):
 		opacity = clampf(v, 0.0, 1.0)
 		for mmi in _instances:
 			mmi.set_instance_shader_parameter("opacity", opacity)
+## Colours of the bank's tops and sides, a little greyer than the
+## plain cloud material so it matches the sky clouds overhead.
+@export var top_color: Color = Color(0.86, 0.89, 0.95):
+	set(v):
+		top_color = v
+		_queue_rebuild()
+@export var mid_color: Color = Color(0.74, 0.79, 0.88):
+	set(v):
+		mid_color = v
+		_queue_rebuild()
 ## Colour the clouds are multiplied by. DayNightCycle sets this.
 @export var tint: Color = Color.WHITE:
 	set(v):
@@ -154,7 +164,7 @@ func _rebuild() -> void:
 		var pos := Vector3(sin(az) * d, y, cos(az) * d)
 		transforms[i % variants].append(Transform3D(b, pos))
 
-	var mat := CloudRing.layered_material(material)
+	var mat := CloudRing.layered_material(_bank_material())
 	for i in variants:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -184,6 +194,21 @@ func _rebuild() -> void:
 		fl.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		add_child(fl, false, Node.INTERNAL_MODE_BACK)
 		_instances.append(fl)
+
+
+## The sky clouds are mostly seen from below (grey-blue undersides),
+## while the bank is seen from above, where the plain material is all
+## bright white tops. This copy tones the tops down and strengthens the
+## facets and billow detail so both read as the same kind of cloud.
+func _bank_material() -> Material:
+	if not (material is ShaderMaterial):
+		return material
+	var m: ShaderMaterial = material.duplicate()
+	m.set_shader_parameter("top_color", top_color)
+	m.set_shader_parameter("mid_color", mid_color)
+	m.set_shader_parameter("facet_contrast", 0.4)
+	m.set_shader_parameter("detail_strength", 0.55)
+	return m
 
 
 ## A flat-shaded, bumpy disc with a hole for the cylinder.
