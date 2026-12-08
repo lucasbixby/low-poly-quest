@@ -22,6 +22,7 @@
 [ext_resource type="PackedScene" uid="uid://dkptupyrul6qs" path="res://assets/objects/signs/sign_lab.glb" id="12_p5y55"]
 [ext_resource type="PackedScene" uid="uid://cw7bqfb3k6tfi" path="res://assets/objects/signs/sign_grocerystore.glb" id="13_607w6"]
 [ext_resource type="PackedScene" uid="uid://dwufdf7bng4cu" path="res://assets/objects/signs/sign_restaurant.glb" id="14_gbjtk"]
+[ext_resource type="PackedScene" uid="uid://bydycum10nh61" path="res://assets/objects/signs/sign_hotel.glb" id="16_ngvga"]
 [ext_resource type="PackedScene" uid="uid://bgjx7wfo18h74" path="res://assets/objects/signs/sign_bikeshop.glb" id="22_5kn1u"]
 [ext_resource type="Shader" path="res://assets/world/sky/low_poly_sky.gdshader" id="15_lpsky"]
 [ext_resource type="Script" path="res://scripts/day_night_cycle.gd" id="16_daynight"]
@@ -145,6 +146,9 @@ transform = Transform3D(0.14050308, -0.10505999, -1.5270811e-09, -0.10505999, -0
 [node name="sign_factory" parent="CylinderTrack/left_side_houses" unique_id=753036321 instance=ExtResource("7_ix31e")]
 transform = Transform3D(-0.045148246, 0.16952975, -9.642157e-09, 0.16952975, 0.045148246, 7.4103785e-09, 9.642157e-09, -7.4103808e-09, -0.17543861, 8.122814, 2.1240335, 6.4380956)
 
+[node name="sign_hotel" parent="CylinderTrack/left_side_houses" unique_id=940456119 instance=ExtResource("16_ngvga")]
+transform = Transform3D(0.17541943, -0.0025949685, -8.3844043e-13, -0.0025949685, -0.17541943, -1.1342967e-10, 8.393286e-13, 1.13429696e-10, -0.1754386, -0.040119935, -8.707418, 6.415228)
+
 [node name="right_side_houses" parent="CylinderTrack" unique_id=719496194 instance=ExtResource("4_rreg6")]
 transform = Transform3D(-2.491549e-07, 0, -5.7, 0, 5.7, 0, 5.7, 0, -2.491549e-07, -11, 0, 0)
 
@@ -189,6 +193,9 @@ transform = Transform3D(0.01651492, 0.17465958, 6.9467747e-09, -0.17465958, 0.01
 
 [node name="sign_bikeshop" parent="CylinderTrack/right_side_houses" unique_id=1622608651 instance=ExtResource("22_5kn1u")]
 transform = Transform3D(0.15913056, 0.07386591, 7.128471e-10, -0.07386591, 0.15913056, 3.2287817e-09, 7.1284756e-10, -3.2287817e-09, 0.1754386, 3.6535876, 7.8292975, -6.2671814)
+
+[node name="sign_hotel" parent="CylinderTrack/right_side_houses" unique_id=439594782 instance=ExtResource("16_ngvga")]
+transform = Transform3D(0.17467718, 0.016327692, 3.3284486e-11, -0.016327692, 0.17467718, 7.137061e-10, 3.3283598e-11, -7.137061e-10, 0.17543861, 0.8742482, 8.617961, -6.2818127)
 
 [node name="grass_strips" parent="CylinderTrack" unique_id=2112181144 instance=ExtResource("5_grass")]
 
