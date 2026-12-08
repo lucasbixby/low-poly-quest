@@ -400,4 +400,5 @@ def main():
     print("trees done:", len(obs))
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/tree_prop.gd" id="1_tree"]
+[ext_resource type="PackedScene" path="res://assets/objects/bushes/bush_tall.glb" id="2_model"]
+
+[node name="BushTall" type="Node3D"]
+script = ExtResource("1_tree")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]

@@ -2,12 +2,15 @@
 class_name TreeProp
 extends Node3D
 
-## A low-poly tree that keeps its real size (meters) wherever you drop it.
+## A low-poly tree or bush that keeps its real size (meters) wherever you
+## drop it. Used by scenes/props/trees/ and scenes/props/bushes/.
 ##
-## Made by blender_projects/trees/make_trees.py. The origin is the bottom
-## of the trunk, on the ground, and the tree grows along this node's +Y.
-## The trunk carries on 0.6 m below the origin, so you can sink the tree
-## a little into the curved road or grass without it floating.
+## Made by blender_projects/trees/make_trees.py and
+## blender_projects/bushes/make_bushes.py. The origin is the bottom of
+## the trunk (or the middle of a bush's footprint), on the ground, and it
+## grows along this node's +Y. Trunks carry on 0.6 m below the origin and
+## bushes 0.3 m, so you can sink them a little into the curved road or
+## grass without them floating.
 ##
 ## Like the shop signs, this node undoes any scale its parents have (the
 ## house rows are scaled up a lot in the street scene), so the tree stays
@@ -16,7 +19,9 @@ extends Node3D
 ## copies of the same tree don't look identical.
 ##
 ## Real sizes at size 1 (width x height): ash ~16 x 21 m, Norfolk pine
-## ~15 x 25 m, fir ~9 x 31 m, oak ~25 x 17 m. The chimp is ~3.3 m tall.
+## ~15 x 25 m, fir ~9 x 31 m, oak ~25 x 17 m. Bushes: round ~3 x 2.2 m,
+## flowering ~3 x 2.2 m, tall ~2 x 3.6 m, shrub ~2.6 x 1.4 m, hedge
+## 5 m long (along X) x 1.4 wide x 1.8 tall. The chimp is ~3.3 m tall.
 
 ## Size multiplier (1 = the size it was modelled at).
 @export_range(0.1, 4.0, 0.05) var size: float = 1.0:
