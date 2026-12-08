@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/test_drive/free_player.gd" id="1_wngla"]
+[ext_resource type="Script" path="res://scripts/chimp_animator.gd" id="2_5ulju"]
+[ext_resource type="PackedScene" path="res://assets/characters/chimp/chimp.glb" id="3_0a3jq"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_gwhwd"]
+radius = 0.875
+height = 3.25
+
+[node name="Player" type="CharacterBody3D" unique_id=919919229]
+script = ExtResource("1_wngla")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=167760289]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.625, 0)
+shape = SubResource("CapsuleShape3D_gwhwd")
+
+[node name="Model" type="Node3D" parent="." unique_id=806421383 node_paths=PackedStringArray("player", "animation_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+script = ExtResource("2_5ulju")
+player = NodePath("..")
+animation_player = NodePath("chimp/AnimationPlayer")
+
+[node name="chimp" type="Node3D" parent="Model" unique_id=1708629450 instance=ExtResource("3_0a3jq")]
+transform = Transform3D(2.5, 0, 0, 0, 2.5, 0, 0, 0, 2.5, 0, 0, 0)
+
+[node name="CameraArm" type="Node3D" parent="." unique_id=1202947815]
+transform = Transform3D(1, 0, 0, 0, 0.85086197, 0.5253893, 0, -0.5253893, 0.85086197, 0, 2.575, 0)
+
+[node name="Camera3D" type="Camera3D" parent="CameraArm" unique_id=1350450947]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.355)
+current = true
+fov = 74.0
+far = 1000.0

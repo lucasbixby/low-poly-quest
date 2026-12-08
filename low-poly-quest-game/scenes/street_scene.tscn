@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://cwrer0a5n3544" path="res://scripts/chimp_animator.gd" id="7_chanim"]
 [ext_resource type="Script" path="res://scripts/cloud_ring.gd" id="8_clouds"]
 [ext_resource type="Script" path="res://scripts/vespa_spawner.gd" id="9_vspawn"]
+[ext_resource type="Script" path="res://scripts/interiors/house_doors.gd" id="10_hdoors"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_00eth"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -136,3 +137,11 @@ shape = SubResource("CapsuleShape3D_c1ijd")
 script = ExtResource("9_vspawn")
 player = NodePath("../CharacterBody3D")
 track = NodePath("../CylinderTrack")
+
+[node name="HouseDoors" type="Node" parent="." node_paths=PackedStringArray("player", "track", "vespa_spawner", "house_roots", "hide_while_inside")]
+script = ExtResource("10_hdoors")
+player = NodePath("../CharacterBody3D")
+track = NodePath("../CylinderTrack")
+vespa_spawner = NodePath("../VespaSpawner")
+house_roots = [NodePath("../CylinderTrack/left_side_houses"), NodePath("../CylinderTrack/right_side_houses")]
+hide_while_inside = [NodePath("../CylinderTrack"), NodePath("../CloudRing"), NodePath("../DirectionalLight3D")]

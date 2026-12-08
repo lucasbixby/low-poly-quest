@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interiors/house_interior.gd" id="1_bft32"]
+[ext_resource type="Script" path="res://scripts/interiors/house_opening.gd" id="2_c3rgs"]
+[ext_resource type="Texture2D" path="res://assets/world/textures/mini_house_white_door.png" id="3_lw5ax"]
+[ext_resource type="PackedScene" path="res://scenes/interiors/interior_player.tscn" id="4_65qw7"]
+
+[sub_resource type="Resource" id="Resource_aha1d"]
+script = ExtResource("2_c3rgs")
+bottom = 0.15
+size = Vector2(6.52, 8)
+
+[sub_resource type="Resource" id="Resource_qxtps"]
+script = ExtResource("2_c3rgs")
+along = 3.75
+bottom = 11.74
+size = Vector2(3.86, 4.18)
+
+[sub_resource type="Resource" id="Resource_q46fs"]
+script = ExtResource("2_c3rgs")
+along = -3.72
+bottom = 11.74
+size = Vector2(3.92, 4.18)
+
+[node name="HouseVar3Interior" type="Node3D" unique_id=369862843]
+script = ExtResource("1_bft32")
+house_var = 3
+exterior_size = Vector3(15.74, 16.99, 15.18)
+door = SubResource("Resource_aha1d")
+windows = Array[ExtResource("2_c3rgs")]([SubResource("Resource_qxtps"), SubResource("Resource_q46fs")])
+door_texture = ExtResource("3_lw5ax")
+door_uv_rect = Rect2(0.0, 0.0, 1.0, 1.0)
+
+[node name="Player" type="CharacterBody3D" parent="." unique_id=919919229 instance=ExtResource("4_65qw7")]
