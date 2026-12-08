@@ -85,6 +85,16 @@ class_name CloudRing
 		material = v
 		_queue_rebuild()
 
+@export_group("Look")
+## 1 = solid clouds, lower = more see-through. Only the front of each
+## cloud is drawn, so the puffs inside a cloud don't stack up into
+## darker patches.
+@export_range(0.0, 1.0) var opacity: float = 0.8:
+	set(v):
+		opacity = clampf(v, 0.0, 1.0)
+		for mmi in _instances:
+			mmi.set_instance_shader_parameter("opacity", opacity)
+
 @export_group("Motion")
 ## 1 = clouds roll exactly with the world, like they're fixed to it.
 ## Lower values make them lag behind, which reads as being farther away.
@@ -96,6 +106,7 @@ class_name CloudRing
 
 var _clouds: Array[Dictionary] = []
 var _multimeshes: Array[MultiMesh] = []
+var _instances: Array[MultiMeshInstance3D] = []
 var _drift: float = 0.0
 var _rebuild_queued := false
 var _last_roll := INF
@@ -131,6 +142,7 @@ func _rebuild() -> void:
 			child.queue_free()
 	_clouds.clear()
 	_multimeshes.clear()
+	_instances.clear()
 	_last_roll = INF
 
 	var rng := RandomNumberGenerator.new()
@@ -165,17 +177,32 @@ func _rebuild() -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "Clouds%d" % i
 		mmi.multimesh = mm
-		mmi.material_override = material
+		mmi.material_override = _layered_material()
+		mmi.set_instance_shader_parameter("opacity", opacity)
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		mmi.set_meta("cloud_ring_generated", true)
 		add_child(mmi)
 		_multimeshes.append(mm)
+		_instances.append(mmi)
 
 	var roll := _drift
 	if track != null:
 		roll += _track_roll() * roll_follow
 	_place_clouds(roll)
+
+## The cloud material with a depth-only pass in front of it, so the
+## see-through clouds only show their front surface. The depth pass
+## sorts first (render_priority -1), so every cloud's depth is in place
+## before any cloud's colour is blended.
+func _layered_material() -> Material:
+	if material == null:
+		return null
+	var depth := ShaderMaterial.new()
+	depth.shader = preload("res://assets/world/clouds/cloud_depth.gdshader")
+	depth.render_priority = -1
+	depth.next_pass = material
+	return depth
 
 ## The track's roll about its X axis, read straight from its basis
 ## (-180..180 degrees, no Euler-angle surprises).
