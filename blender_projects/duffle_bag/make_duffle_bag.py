@@ -291,7 +291,8 @@ def bag_object(name, mat, handle_h, tabs=True, pinch=0.45):
 SHOULDER = Vector((-0.115, 0.0, 1.075))   # over the right shoulder (chimp's right = -X)
 ARMPIT = Vector((0.165, 0.0, 0.77))       # under the left arm, low on the ribs
 STRAP_GAP = 0.012                         # strap floats this far off the fur
-BACK_SHIFT = 0.13                         # bag slides this far down the strap from mid-back
+BACK_CENTRE = (0.02, 0.70)                # (x, z) of the bag's middle on the lower back
+WORN_TILT_DEG = 20                        # the bag's right end sits this much higher
 WORN_SQUASH = 0.75                        # a worn bag flattens against the back
 WORN_SAG = 0.035                          # its middle droops this much below its ends
 BACK_GAP = -0.008
@@ -336,31 +337,27 @@ def strap_loop(bvh, n=56):
     return path, nrms, q, u, v, rs
 
 
+def back_surface_y(bvh, x, z):
+    hit = bvh.ray_cast(Vector((x, 0.0, z)), Vector((0, 1, 0)), 1.0)
+    return hit[0].y if hit[0] is not None else 0.1
+
+
 def worn_objects(mat):
     bvh = chimp_bvh()
     path, nrms, q, u, v, rs = strap_loop(bvh)
-    bm = bmesh.new()
-    ribbon(bm, path + [path[0]], nrms + [nrms[0]], 0.028, 0.006)
-    me = bpy.data.meshes.new("Duffle_Strap")
-    bm.to_mesh(me)
-    bm.free()
-    me.materials.append(mat)
-    strap = bpy.data.objects.new("Duffle_Strap", me)
-    bpy.context.scene.collection.objects.link(strap)
+    n = len(path)
 
     # handles laid flat over the top (they'd flop down when worn)
     bag, grip = bag_object("Duffle_Worn", mat, 0.006, tabs=True, pinch=0.0)
-    # lie the bag on the back along the strap: its length follows the strap
-    # (right shoulder end up), its zip pocket faces out, its top faces up/left
-    ax = -u                                   # bag +X: toward the right shoulder
+    # the bag hangs low on the back: its length runs across the back, tilted
+    # (right end up, toward the shoulder the strap goes over), zip pocket out
+    tilt = math.radians(WORN_TILT_DEG)
+    ax = Vector((-math.cos(tilt), 0, math.sin(tilt)))   # bag +X: up toward the right shoulder
     out = Vector((0, 1, 0))                   # bag -Y faces out (away from the back)
     zz = ax.cross(-out).normalized()
-    # on the strap where it crosses the back, a little toward the low end
-    probe = q + u * BACK_SHIFT
-    hit = bvh.ray_cast(probe, Vector((0, 1, 0)), 1.0)
-    back_y = hit[0].y if hit[0] is not None else 0.1
     half_d = D * (1 + BULGE) / 2 * WORN_SQUASH
-    centre = Vector((probe.x, back_y + STRAP_GAP + half_d + BACK_GAP, probe.z))
+    cx, cz = BACK_CENTRE
+    centre = Vector((cx, back_surface_y(bvh, cx, cz) + half_d + BACK_GAP, cz))
     rot = Matrix((ax, -out, zz)).transposed().to_4x4()
     body_centre = Vector((0, 0, H / 2))
     squash = Matrix.Diagonal((1, WORN_SQUASH, 1, 1))
@@ -370,6 +367,39 @@ def worn_objects(mat):
         t = max(0.0, 1 - (2 * vtx.co.x / L) ** 2)
         vtx.co.z -= WORN_SAG * t
     bag.matrix_world = Matrix.Translation(centre) @ rot
+
+    # strap: hugs the chest from the back of the right shoulder, over it,
+    # across the front and under the left arm, then runs down the back to
+    # the rings on the bag's ends
+    ring_r = bag.matrix_world @ Vector((L / 2 + 0.014, 0, H * 0.4))
+    ring_l = bag.matrix_world @ Vector((-L / 2 - 0.014, 0, H * 0.4))
+    idx = [k % n for k in range(int(n * 0.44), int(n * 1.06) + 1)]
+    body = [path[k] for k in idx]
+    body_n = [nrms[k] for k in idx]
+
+    def drop(p0, p1, steps=7):
+        pts = []
+        for i in range(1, steps):
+            t = i / steps
+            p = p0.lerp(p1, t)
+            p.y = max(p.y, back_surface_y(bvh, p.x, p.z) + STRAP_GAP)
+            pts.append(p)
+        return pts
+
+    pts = [ring_r] + drop(ring_r, body[0]) + body + drop(body[-1], ring_l) + [ring_l]
+    nm = []
+    for i, p in enumerate(pts):
+        tng = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        base = body_n[i - 7] if 7 <= i < 7 + len(body) else Vector((0, 1, 0))
+        nm.append((base - tng * base.dot(tng)).normalized())
+    bm = bmesh.new()
+    ribbon(bm, pts, nm, 0.028, 0.006)
+    me = bpy.data.meshes.new("Duffle_Strap")
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(mat)
+    strap = bpy.data.objects.new("Duffle_Strap", me)
+    bpy.context.scene.collection.objects.link(strap)
     return bag, strap
 
 
