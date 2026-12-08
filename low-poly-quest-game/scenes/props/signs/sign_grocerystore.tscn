@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/shop_sign.gd" id="1_sign"]
+[ext_resource type="PackedScene" path="res://assets/objects/signs/sign_grocerystore.glb" id="2_model"]
+
+[node name="SignGrocerystore" type="Node3D"]
+script = ExtResource("1_sign")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
