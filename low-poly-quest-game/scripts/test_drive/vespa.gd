@@ -131,14 +131,14 @@ signal engine_stopped
 ## (degrees). Steering further across the street brings it back down.
 @export var overhead_max_angle_deg: float = 30.0
 ## Seconds to blend up, and back down.
-@export var overhead_rise_time: float = 1.6
+@export var overhead_rise_time: float = 2.0
 @export var overhead_fall_time: float = 0.9
 ## The overhead camera: pivot height above the bike, pitch, distance
 ## back from the pivot, and field of view.
-@export var overhead_height: float = 9.0
-@export var overhead_pitch_deg: float = -52.0
+@export var overhead_height: float = 28.0
+@export var overhead_pitch_deg: float = -70.0
 @export var overhead_distance: float = 12.0
-@export var overhead_fov: float = 66.0
+@export var overhead_fov: float = 75.0
 ## Ground this much higher than the track's road radius counts as the
 ## sidewalk (road is 40 m from the axis, sidewalks 40.9 m).
 @export var sidewalk_rise: float = 0.4
