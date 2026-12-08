@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interiors/house_interior.gd" id="1_5wtio"]
+[ext_resource type="Script" path="res://scripts/interiors/house_opening.gd" id="2_5rbfp"]
+[ext_resource type="Texture2D" path="res://assets/world/textures/DoorsMetalDouble0025_350.jpg" id="3_iuco3"]
+[ext_resource type="PackedScene" path="res://scenes/interiors/interior_player.tscn" id="4_3vamm"]
+
+[sub_resource type="Resource" id="Resource_w1lpr"]
+script = ExtResource("2_5rbfp")
+bottom = 0.15
+size = Vector2(6.55, 8.04)
+
+[sub_resource type="Resource" id="Resource_lc84b"]
+script = ExtResource("2_5rbfp")
+along = 4.27
+bottom = 19.75
+size = Vector2(4.46, 4.12)
+
+[sub_resource type="Resource" id="Resource_7v3us"]
+script = ExtResource("2_5rbfp")
+along = -4.29
+bottom = 19.75
+size = Vector2(4.42, 4.12)
+
+[sub_resource type="Resource" id="Resource_rewwh"]
+script = ExtResource("2_5rbfp")
+along = 3.74
+bottom = 11.8
+size = Vector2(3.94, 4.2)
+
+[sub_resource type="Resource" id="Resource_533ks"]
+script = ExtResource("2_5rbfp")
+along = -3.76
+bottom = 11.8
+size = Vector2(3.9, 4.2)
+
+[node name="HouseVar2Interior" type="Node3D" unique_id=332622233]
+script = ExtResource("1_5wtio")
+house_var = 2
+exterior_size = Vector3(19.14, 34.61, 15.27)
+door = SubResource("Resource_w1lpr")
+windows = Array[ExtResource("2_5rbfp")]([SubResource("Resource_lc84b"), SubResource("Resource_7v3us"), SubResource("Resource_rewwh"), SubResource("Resource_533ks")])
+door_texture = ExtResource("3_iuco3")
+door_uv_rect = Rect2(0.127, 0.067, 0.689, 0.878)
+
+[node name="Player" type="CharacterBody3D" parent="." unique_id=919919229 instance=ExtResource("4_3vamm")]
