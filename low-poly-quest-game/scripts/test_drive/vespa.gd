@@ -142,10 +142,13 @@ signal engine_stopped
 @export var overhead_rise_time: float = 2.0
 @export var overhead_fall_time: float = 0.9
 ## The overhead camera: pivot height above the bike, pitch, distance
-## back from the pivot, and field of view.
-@export var overhead_height: float = 16.0
-@export var overhead_pitch_deg: float = -64.0
-@export var overhead_distance: float = 9.0
+## back from the pivot, and field of view. The defaults put it about
+## 15 m above the bike for everyday riding; for a wider "see the
+## traffic coming" view (e.g. a driving challenge) about 28 / -70 / 12
+## puts it roughly 39 m up.
+@export var overhead_height: float = 9.0
+@export var overhead_pitch_deg: float = -58.0
+@export var overhead_distance: float = 7.0
 @export var overhead_fov: float = 75.0
 ## Ground this much higher than the track's road radius counts as the
 ## sidewalk (road is 40 m from the axis, sidewalks 40.9 m).
