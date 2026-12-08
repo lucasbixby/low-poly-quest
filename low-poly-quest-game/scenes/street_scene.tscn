@@ -23,13 +23,16 @@
 [ext_resource type="PackedScene" uid="uid://cw7bqfb3k6tfi" path="res://assets/objects/signs/sign_grocerystore.glb" id="13_607w6"]
 [ext_resource type="PackedScene" uid="uid://dwufdf7bng4cu" path="res://assets/objects/signs/sign_restaurant.glb" id="14_gbjtk"]
 [ext_resource type="PackedScene" uid="uid://bgjx7wfo18h74" path="res://assets/objects/signs/sign_bikeshop.glb" id="22_5kn1u"]
+[ext_resource type="Shader" path="res://assets/world/sky/low_poly_sky.gdshader" id="15_lpsky"]
+[ext_resource type="Script" path="res://scripts/day_night_cycle.gd" id="16_daynight"]
+[ext_resource type="Script" path="res://scripts/distant_clouds.gd" id="17_farclouds"]
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_00eth"]
-sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
-ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_lpsky"]
+shader = ExtResource("15_lpsky")
 
 [sub_resource type="Sky" id="Sky_xfw5b"]
-sky_material = SubResource("ProceduralSkyMaterial_00eth")
+sky_material = SubResource("ShaderMaterial_lpsky")
+process_mode = 2
 
 [sub_resource type="Environment" id="Environment_v0kx1"]
 background_mode = 2
@@ -192,6 +195,16 @@ transform = Transform3D(0.15913056, 0.07386591, 7.128471e-10, -0.07386591, 0.159
 script = ExtResource("8_clouds")
 track = NodePath("../CylinderTrack")
 
+[node name="DistantClouds" type="Node3D" parent="."]
+script = ExtResource("17_farclouds")
+
+[node name="DayNightCycle" type="Node3D" parent="." node_paths=PackedStringArray("sun_light", "world_environment", "clouds", "landscapes")]
+script = ExtResource("16_daynight")
+sun_light = NodePath("../DirectionalLight3D")
+world_environment = NodePath("../WorldEnvironment")
+clouds = [NodePath("../CloudRing"), NodePath("../DistantClouds")]
+landscapes = [NodePath("../HorizonLandscape")]
+
 [node name="HorizonLandscape" type="Node3D" parent="." unique_id=1739204551]
 script = ExtResource("8_horizon")
 
@@ -237,4 +250,4 @@ player = NodePath("../CharacterBody3D")
 track = NodePath("../CylinderTrack")
 vespa_spawner = NodePath("../VespaSpawner")
 house_roots = [NodePath("../CylinderTrack/left_side_houses"), NodePath("../CylinderTrack/right_side_houses")]
-hide_while_inside = [NodePath("../CylinderTrack"), NodePath("../CloudRing"), NodePath("../HorizonLandscape"), NodePath("../DirectionalLight3D")]
+hide_while_inside = [NodePath("../CylinderTrack"), NodePath("../CloudRing"), NodePath("../HorizonLandscape"), NodePath("../DirectionalLight3D"), NodePath("../DistantClouds"), NodePath("../DayNightCycle")]

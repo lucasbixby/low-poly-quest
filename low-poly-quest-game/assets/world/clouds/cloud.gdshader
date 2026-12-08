@@ -12,6 +12,8 @@ render_mode unshaded, cull_back, blend_mix, depth_draw_never;
 
 // 1 = solid, lower = more see-through.
 instance uniform float opacity : hint_range(0.0, 1.0) = 0.8;
+// Time-of-day colour, set by DayNightCycle (white = plain daylight).
+instance uniform vec3 tint = vec3(1.0, 1.0, 1.0);
 
 uniform vec3 top_color : source_color = vec3(1.0, 1.0, 1.0);
 uniform vec3 mid_color : source_color = vec3(0.93, 0.95, 0.98);
@@ -52,6 +54,6 @@ void fragment() {
 		+ texture(detail_tex, p.xz).r * w.y
 		+ texture(detail_tex, p.xy).r * w.z;
 	col *= mix(1.0, 0.6 + d * 0.9, detail_strength);
-	ALBEDO = clamp(col, 0.0, 1.0);
+	ALBEDO = clamp(col, 0.0, 1.0) * tint;
 	ALPHA = opacity;
 }

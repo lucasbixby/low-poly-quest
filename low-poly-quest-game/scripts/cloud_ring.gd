@@ -94,6 +94,13 @@ class_name CloudRing
 		opacity = clampf(v, 0.0, 1.0)
 		for mmi in _instances:
 			mmi.set_instance_shader_parameter("opacity", opacity)
+## Colour the clouds are multiplied by (white = plain daylight).
+## DayNightCycle sets this as the day goes on.
+@export var tint: Color = Color.WHITE:
+	set(v):
+		tint = v
+		for mmi in _instances:
+			mmi.set_instance_shader_parameter("tint", tint)
 
 @export_group("Motion")
 ## 1 = clouds roll exactly with the world, like they're fixed to it.
@@ -150,7 +157,7 @@ func _rebuild() -> void:
 	var counts: Array[int] = []
 	var meshes: Array[ArrayMesh] = []
 	for i in variants:
-		meshes.append(_make_cloud_mesh(rng))
+		meshes.append(make_cloud_mesh(rng))
 		counts.append(0)
 
 	for i in cloud_count:
@@ -179,6 +186,7 @@ func _rebuild() -> void:
 		mmi.multimesh = mm
 		mmi.material_override = _layered_material()
 		mmi.set_instance_shader_parameter("opacity", opacity)
+		mmi.set_instance_shader_parameter("tint", tint)
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		mmi.set_meta("cloud_ring_generated", true)
@@ -196,12 +204,16 @@ func _rebuild() -> void:
 ## sorts first (render_priority -1), so every cloud's depth is in place
 ## before any cloud's colour is blended.
 func _layered_material() -> Material:
-	if material == null:
+	return layered_material(material)
+
+## `mat` with a depth-only pass in front of it (also used by DistantClouds).
+static func layered_material(mat: Material) -> Material:
+	if mat == null:
 		return null
 	var depth := ShaderMaterial.new()
 	depth.shader = preload("res://assets/world/clouds/cloud_depth.gdshader")
 	depth.render_priority = -1
-	depth.next_pass = material
+	depth.next_pass = mat
 	return depth
 
 ## The track's roll about its X axis, read straight from its basis
@@ -228,7 +240,7 @@ func _place_clouds(roll: float) -> void:
 ## One cumulus: a row of puffs, biggest in the middle, with a flattened
 ## base. Faces are flat-shaded (no shared normals) for the low-poly look.
 ## UV.y holds 0 at the base and 1 at the top for the shader's shading.
-func _make_cloud_mesh(rng: RandomNumberGenerator) -> ArrayMesh:
+static func make_cloud_mesh(rng: RandomNumberGenerator) -> ArrayMesh:
 	var base_len := 40.0
 	var puff_count := rng.randi_range(6, 9)
 	var tris: Array[Vector3] = []
@@ -278,7 +290,7 @@ func _make_cloud_mesh(rng: RandomNumberGenerator) -> ArrayMesh:
 
 ## Adds a jittered, once-subdivided icosahedron (80 triangles). Anything
 ## below the cloud's base is squashed nearly flat.
-func _add_puff(tris: Array[Vector3], center: Vector3, radius: float, rng: RandomNumberGenerator) -> void:
+static func _add_puff(tris: Array[Vector3], center: Vector3, radius: float, rng: RandomNumberGenerator) -> void:
 	var sphere := _icosphere()
 	var pts: Array[Vector3] = sphere[0]
 	var faces: PackedInt32Array = sphere[1]
