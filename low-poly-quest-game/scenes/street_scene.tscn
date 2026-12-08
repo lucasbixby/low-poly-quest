@@ -5,12 +5,23 @@
 [ext_resource type="PackedScene" uid="uid://c7o1myynqny5o" path="res://assets/world/left_side_houses.glb" id="3_ul6q7"]
 [ext_resource type="PackedScene" uid="uid://dft4ylwjyhobm" path="res://assets/world/videogame_cylinder_road.glb" id="3_v0kx1"]
 [ext_resource type="PackedScene" uid="uid://g8hwod4fcskv" path="res://assets/world/right_side_houses.glb" id="4_rreg6"]
+[ext_resource type="PackedScene" uid="uid://csxwv25fqc047" path="res://assets/objects/signs/sign_thriftstore.glb" id="5_fj86v"]
 [ext_resource type="PackedScene" uid="uid://dexwup3qw46o" path="res://assets/world/grass_strips.gltf" id="5_grass"]
 [ext_resource type="PackedScene" uid="uid://ccww536s6ipjy" path="res://assets/characters/chimp/chimp.glb" id="6_chimp"]
+[ext_resource type="PackedScene" uid="uid://bqmgehsug2xbo" path="res://assets/objects/signs/sign_bank.glb" id="6_ngvga"]
 [ext_resource type="Script" uid="uid://cwrer0a5n3544" path="res://scripts/chimp_animator.gd" id="7_chanim"]
-[ext_resource type="Script" path="res://scripts/cloud_ring.gd" id="8_clouds"]
-[ext_resource type="Script" path="res://scripts/vespa_spawner.gd" id="9_vspawn"]
-[ext_resource type="Script" path="res://scripts/interiors/house_doors.gd" id="10_hdoors"]
+[ext_resource type="PackedScene" uid="uid://j1ynvdxgtchv" path="res://assets/objects/signs/sign_factory.glb" id="7_ix31e"]
+[ext_resource type="Script" uid="uid://c24c2jf1ph44h" path="res://scripts/cloud_ring.gd" id="8_clouds"]
+[ext_resource type="PackedScene" uid="uid://dbfvt78nr07d8" path="res://assets/objects/signs/sign_office.glb" id="8_g4ya2"]
+[ext_resource type="PackedScene" uid="uid://ci7tg6dfc0vmo" path="res://assets/objects/signs/sign_hardwarestore.glb" id="9_tu63b"]
+[ext_resource type="Script" uid="uid://b6l5va6xjkhxb" path="res://scripts/vespa_spawner.gd" id="9_vspawn"]
+[ext_resource type="Script" uid="uid://bro6lim7xpm3k" path="res://scripts/interiors/house_doors.gd" id="10_hdoors"]
+[ext_resource type="PackedScene" uid="uid://n35qr8rd23l3" path="res://assets/objects/signs/sign_bar.glb" id="10_ybmrv"]
+[ext_resource type="PackedScene" uid="uid://mcd4ioisem2s" path="res://assets/objects/signs/sign_warehouse.glb" id="11_irmxl"]
+[ext_resource type="PackedScene" uid="uid://dkptupyrul6qs" path="res://assets/objects/signs/sign_lab.glb" id="12_p5y55"]
+[ext_resource type="PackedScene" uid="uid://cw7bqfb3k6tfi" path="res://assets/objects/signs/sign_grocerystore.glb" id="13_607w6"]
+[ext_resource type="PackedScene" uid="uid://dwufdf7bng4cu" path="res://assets/objects/signs/sign_restaurant.glb" id="14_gbjtk"]
+[ext_resource type="PackedScene" uid="uid://bgjx7wfo18h74" path="res://assets/objects/signs/sign_bikeshop.glb" id="22_5kn1u"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_00eth"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -58,7 +69,7 @@ shadow_enabled = true
 [node name="CylinderTrack" type="AnimatableBody3D" parent="." unique_id=1918918546]
 sync_to_physics = false
 script = ExtResource("1_xfw5b")
-wall_roots = [NodePath("left_side_houses"), NodePath("right_side_houses"), NodePath("grass_strips")]
+wall_roots = Array[NodePath]([NodePath("left_side_houses"), NodePath("right_side_houses"), NodePath("grass_strips")])
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="CylinderTrack" unique_id=122826540]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
@@ -93,12 +104,90 @@ mesh = SubResource("CylinderMesh_a1vod")
 [node name="left_side_houses" parent="CylinderTrack" unique_id=1304203326 instance=ExtResource("3_ul6q7")]
 transform = Transform3D(-2.491549e-07, 0, -5.7, 0, 5.7, 0, 5.7, 0, -2.491549e-07, 11, 0, 0)
 
+[node name="sign_hardwarestore" parent="CylinderTrack/left_side_houses" unique_id=1236860971 instance=ExtResource("9_tu63b")]
+transform = Transform3D(-0.16485837, 0.060003534, -1.4874853e-08, 0.060003534, 0.16485837, 2.622838e-09, 1.4874853e-08, -2.622838e-09, -0.1754386, 2.8073282, 7.9821844, 6.4407196)
+
+[node name="sign_warehouse3" parent="CylinderTrack/left_side_houses" unique_id=217550760 instance=ExtResource("11_irmxl")]
+transform = Transform3D(0.16810693, 0.050187375, -3.204792e-10, 0.050187375, -0.16810693, 2.1937596e-09, 3.204783e-10, -2.1937596e-09, -0.17543861, 2.6991274, -8.648716, 6.344792)
+
+[node name="sign_warehouse" parent="CylinderTrack/left_side_houses" unique_id=370493706 instance=ExtResource("11_irmxl")]
+transform = Transform3D(-0.1682681, -0.049644224, -1.5023897e-08, -0.049644224, 0.1682681, -2.170018e-09, 1.5023897e-08, 2.1700182e-09, -0.1754386, -2.3602657, 8.045958, 6.3983173)
+
+[node name="sign_grocerystore" parent="CylinderTrack/left_side_houses" unique_id=492178936 instance=ExtResource("13_607w6")]
+transform = Transform3D(-0.14491887, -0.09887992, -1.40032705e-08, -0.09887992, 0.14491887, -4.3221773e-09, 1.4003271e-08, 4.322178e-09, -0.17543861, -4.9605427, 7.219092, 6.420273)
+
+[node name="sign_restaurant" parent="CylinderTrack/left_side_houses" unique_id=1572636303 instance=ExtResource("14_gbjtk")]
+transform = Transform3D(-0.10446993, -0.14094232, -1.2235191e-08, -0.14094232, 0.10446993, -6.1607848e-09, 1.2235191e-08, 6.160785e-09, -0.1754386, -6.958415, 5.108501, 6.38521)
+
+[node name="sign_bar" parent="CylinderTrack/left_side_houses" unique_id=1631802588 instance=ExtResource("10_ybmrv")]
+transform = Transform3D(-0.055100024, -0.16656137, -1.0077164e-08, -0.16656137, 0.055100024, -7.280629e-09, 1.0077165e-08, 7.2806285e-09, -0.17543861, -8.079094, 2.567038, 6.440408)
+
+[node name="sign_bikeshop" parent="CylinderTrack/left_side_houses" unique_id=1558032739 instance=ExtResource("22_5kn1u")]
+transform = Transform3D(7.099833e-05, -0.19298248, -8.432425e-09, -0.19298248, -7.099833e-05, -8.435826e-09, 8.432723e-09, 8.43553e-09, -0.19298247, -8.378128, -0.03196448, 6.414899)
+
+[node name="sign_warehouse2" parent="CylinderTrack/left_side_houses" unique_id=748990674 instance=ExtResource("11_irmxl")]
+transform = Transform3D(0.053205136, -0.1671763, -5.3429945e-09, -0.1671763, -0.053205136, -7.307507e-09, 5.3429936e-09, 7.3075084e-09, -0.1754386, -8.575389, -2.7525098, 6.352064)
+
+[node name="sign_office" parent="CylinderTrack/left_side_houses" unique_id=79714229 instance=ExtResource("8_g4ya2")]
+transform = Transform3D(0.10289828, -0.14209384, -3.1708396e-09, -0.14209384, -0.10289828, -6.2111187e-09, 3.1708391e-09, 6.2111187e-09, -0.17543861, -7.0823574, -5.1238933, 6.4108195)
+
+[node name="sign_thriftstore" parent="CylinderTrack/left_side_houses" unique_id=814077390 instance=ExtResource("5_fj86v")]
+transform = Transform3D(0.16615354, -0.056317784, -4.0586112e-10, -0.056317784, -0.16615354, -2.4617293e-09, 4.0586245e-10, 2.4617284e-09, -0.1754386, -2.6235228, -8.036994, 6.437791)
+
+[node name="sign_bikeshop2" parent="CylinderTrack/left_side_houses" unique_id=826642361 instance=ExtResource("22_5kn1u")]
+transform = Transform3D(0.14050308, -0.10505999, -1.5270811e-09, -0.10505999, -0.14050308, -4.592318e-09, 1.5270807e-09, 4.5923185e-09, -0.17543861, -5.1056933, -7.0803514, 6.4362555)
+
+[node name="sign_factory" parent="CylinderTrack/left_side_houses" unique_id=753036321 instance=ExtResource("7_ix31e")]
+transform = Transform3D(-0.045148246, 0.16952975, -9.642157e-09, 0.16952975, 0.045148246, 7.4103785e-09, 9.642157e-09, -7.4103808e-09, -0.17543861, 8.122814, 2.1240335, 6.4380956)
+
 [node name="right_side_houses" parent="CylinderTrack" unique_id=719496194 instance=ExtResource("4_rreg6")]
 transform = Transform3D(-2.491549e-07, 0, -5.7, 0, 5.7, 0, 5.7, 0, -2.491549e-07, -11, 0, 0)
 
-[node name="grass_strips" parent="CylinderTrack" instance=ExtResource("5_grass")]
+[node name="sign_thriftstore" parent="CylinderTrack/right_side_houses" unique_id=1572155800 instance=ExtResource("5_fj86v")]
+transform = Transform3D(0.06968846, 0.16100378, 4.6224855e-09, -0.16100378, 0.06968846, 7.0376993e-09, 4.6224855e-09, -7.0376993e-09, 0.1754386, 7.970783, 3.4201963, -6.263961)
 
-[node name="CloudRing" type="Node3D" parent="." node_paths=PackedStringArray("track")]
+[node name="sign_bank" parent="CylinderTrack/right_side_houses" unique_id=923550607 instance=ExtResource("6_ngvga")]
+transform = Transform3D(0.17034201, -0.041979894, 2.0577788e-09, 0.041979894, 0.17034201, -9.280884e-09, 2.2277913e-10, 9.503666e-09, 0.17543861, -2.0467286, 8.504018, -6.331939)
+
+[node name="sign_factory" parent="CylinderTrack/right_side_houses" unique_id=421652339 instance=ExtResource("7_ix31e")]
+transform = Transform3D(0.20648962, -0.13299756, 1.6939037e-09, 0.13299756, 0.20648962, -5.822772e-09, 1.7288855e-09, 5.812483e-09, 0.24561405, -4.4974394, 7.18208, -6.297194)
+
+[node name="sign_office" parent="CylinderTrack/right_side_houses" unique_id=1682095366 instance=ExtResource("8_g4ya2")]
+transform = Transform3D(0.11078421, -0.13603517, 2.826134e-09, 0.13603517, 0.11078421, -5.9462852e-09, 2.8261335e-09, 5.946286e-09, 0.1754386, -6.7201643, 5.531505, -6.295787)
+
+[node name="sign_hardwarestore" parent="CylinderTrack/right_side_houses" unique_id=345771950 instance=ExtResource("9_tu63b")]
+transform = Transform3D(0.006980036, -0.21041064, 1.0380174e-08, 0.21041064, 0.006980036, -1.073023e-08, 8.897292e-09, 9.197341e-09, 0.24561405, -8.956215, 0.3084262, -6.244477)
+
+[node name="sign_bar" parent="CylinderTrack/right_side_houses" unique_id=1706739397 instance=ExtResource("10_ybmrv")]
+transform = Transform3D(-0.04954167, -0.16829833, 9.834201e-09, 0.16829833, -0.04954167, -7.356553e-09, 9.834201e-09, 7.3565536e-09, 0.1754386, -8.150193, -2.3374846, -6.2965384)
+
+[node name="sign_warehouse" parent="CylinderTrack/right_side_houses" unique_id=1543260113 instance=ExtResource("11_irmxl")]
+transform = Transform3D(-0.09835773, -0.14527376, 1.1968018e-08, 0.14527376, -0.09835773, -6.350118e-09, 1.1968018e-08, 6.3501178e-09, 0.1754386, -7.020666, -4.733906, -6.3431807)
+
+[node name="sign_lab" parent="CylinderTrack/right_side_houses" unique_id=375118583 instance=ExtResource("12_p5y55")]
+transform = Transform3D(-0.14126748, -0.10402989, 1.3843663e-08, 0.10402989, -0.14126748, -4.54729e-09, 1.3843663e-08, 4.5472905e-09, 0.17543861, -5.1561522, -6.7369614, -6.3446116)
+
+[node name="sign_factory2" parent="CylinderTrack/right_side_houses" unique_id=1681574463 instance=ExtResource("7_ix31e")]
+transform = Transform3D(-0.16578478, -0.057394322, 1.4915347e-08, 0.057394322, -0.16578478, -2.5087854e-09, 1.4915349e-08, 2.5087856e-09, 0.17543861, -2.7478676, -7.940039, -6.316183)
+
+[node name="sign_grocerystore" parent="CylinderTrack/right_side_houses" unique_id=884840226 instance=ExtResource("13_607w6")]
+transform = Transform3D(-0.16342273, 0.0638101, 1.4812099e-08, -0.0638101, -0.16342273, 2.7892282e-09, 1.48121e-08, -2.7892286e-09, 0.17543861, 3.0681708, -8.080278, -6.2752414)
+
+[node name="sign_restaurant" parent="CylinderTrack/right_side_houses" unique_id=1283082946 instance=ExtResource("14_gbjtk")]
+transform = Transform3D(-0.101366065, 0.16421685, 1.2866744e-08, -0.16421685, -0.101366065, 7.1787163e-09, 1.2867059e-08, -7.1781545e-09, 0.19298247, 7.1364284, -4.400076, -6.2966614)
+
+[node name="sign_bank2" parent="CylinderTrack/right_side_houses" unique_id=1093776808 instance=ExtResource("6_ngvga")]
+transform = Transform3D(-0.035261672, 0.17185844, 9.210002e-09, -0.17185844, -0.035261672, 7.512171e-09, 9.210001e-09, -7.512171e-09, 0.1754386, 8.451558, -1.9343289, -6.305069)
+
+[node name="sign_warehouse2" parent="CylinderTrack/right_side_houses" unique_id=1581071094 instance=ExtResource("11_irmxl")]
+transform = Transform3D(0.01651492, 0.17465958, 6.9467747e-09, -0.17465958, 0.01651492, 7.634612e-09, 6.9467747e-09, -7.634613e-09, 0.1754386, 8.974869, 0.86661965, -6.2490273)
+
+[node name="sign_bikeshop" parent="CylinderTrack/right_side_houses" unique_id=1622608651 instance=ExtResource("22_5kn1u")]
+transform = Transform3D(0.15913056, 0.07386591, 7.128471e-10, -0.07386591, 0.15913056, 3.2287817e-09, 7.1284756e-10, -3.2287817e-09, 0.1754386, 3.6535876, 7.8292975, -6.2671814)
+
+[node name="grass_strips" parent="CylinderTrack" unique_id=2112181144 instance=ExtResource("5_grass")]
+
+[node name="CloudRing" type="Node3D" parent="." unique_id=886097660 node_paths=PackedStringArray("track")]
 script = ExtResource("8_clouds")
 track = NodePath("../CylinderTrack")
 
@@ -111,16 +200,16 @@ cylinder_track = NodePath("../CylinderTrack")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.625, 0)
 shape = SubResource("CapsuleShape3D_vxbe5")
 
-[node name="Model" type="Node3D" parent="CharacterBody3D" node_paths=PackedStringArray("player", "animation_player")]
+[node name="Model" type="Node3D" parent="CharacterBody3D" unique_id=713829987 node_paths=PackedStringArray("player", "animation_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
 script = ExtResource("7_chanim")
 player = NodePath("..")
 animation_player = NodePath("chimp/AnimationPlayer")
 
-[node name="chimp" parent="CharacterBody3D/Model" instance=ExtResource("6_chimp")]
+[node name="chimp" parent="CharacterBody3D/Model" unique_id=1141911264 instance=ExtResource("6_chimp")]
 transform = Transform3D(2.5, 0, 0, 0, 2.5, 0, 0, 0, 2.5, 0, 0, 0)
 
-[node name="CameraArm" type="Node3D" parent="CharacterBody3D"]
+[node name="CameraArm" type="Node3D" parent="CharacterBody3D" unique_id=1774278562]
 transform = Transform3D(1, 0, 0, 0, 0.85086197, 0.5253893, 0, -0.5253893, 0.85086197, 0, 2.575, 0)
 
 [node name="Camera3D" type="Camera3D" parent="CharacterBody3D/CameraArm" unique_id=2092527440]
@@ -133,12 +222,12 @@ fov = 74.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.625, 0)
 shape = SubResource("CapsuleShape3D_c1ijd")
 
-[node name="VespaSpawner" type="Node" parent="." node_paths=PackedStringArray("player", "track")]
+[node name="VespaSpawner" type="Node" parent="." unique_id=1112519069 node_paths=PackedStringArray("player", "track")]
 script = ExtResource("9_vspawn")
 player = NodePath("../CharacterBody3D")
 track = NodePath("../CylinderTrack")
 
-[node name="HouseDoors" type="Node" parent="." node_paths=PackedStringArray("player", "track", "vespa_spawner", "house_roots", "hide_while_inside")]
+[node name="HouseDoors" type="Node" parent="." unique_id=828676392 node_paths=PackedStringArray("player", "track", "vespa_spawner", "house_roots", "hide_while_inside")]
 script = ExtResource("10_hdoors")
 player = NodePath("../CharacterBody3D")
 track = NodePath("../CylinderTrack")
