@@ -27,10 +27,10 @@ class_name CylinderTrack
 ## follows whatever speed is set here (see chimp_animator.gd).
 @export var move_speed: float = 1.8
 @export var sprint_bonus: float = 4.2
-## How far you can walk sideways from the middle of the road. 24.25
-## keeps the player (and the camera pivot) just clear of the house
-## fronts; at 25 you were already half inside the left-hand houses.
-@export var shift_limit: float = 24.25
+## How far you can walk sideways from the middle of the road. 30.25
+## lets you cross the lawn (LawnLeft/LawnRight in the street scene)
+## and stand about 1 to 2 m from the house doors, close enough to go in.
+@export var shift_limit: float = 30.25
 
 ## Fallback radius used until the player reports the real one (the
 ## road collision cylinder is 40 m).

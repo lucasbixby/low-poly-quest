@@ -12,8 +12,8 @@
 [ext_resource type="Script" uid="uid://cwrer0a5n3544" path="res://scripts/chimp_animator.gd" id="7_chanim"]
 [ext_resource type="PackedScene" uid="uid://j1ynvdxgtchv" path="res://assets/objects/signs/sign_factory.glb" id="7_ix31e"]
 [ext_resource type="Script" uid="uid://c24c2jf1ph44h" path="res://scripts/cloud_ring.gd" id="8_clouds"]
-[ext_resource type="Script" uid="uid://cbq558j6qfopk" path="res://scripts/horizon_landscape.gd" id="8_horizon"]
 [ext_resource type="PackedScene" uid="uid://dbfvt78nr07d8" path="res://assets/objects/signs/sign_office.glb" id="8_g4ya2"]
+[ext_resource type="Script" uid="uid://cbq558j6qfopk" path="res://scripts/horizon_landscape.gd" id="8_horizon"]
 [ext_resource type="PackedScene" uid="uid://ci7tg6dfc0vmo" path="res://assets/objects/signs/sign_hardwarestore.glb" id="9_tu63b"]
 [ext_resource type="Script" uid="uid://b6l5va6xjkhxb" path="res://scripts/vespa_spawner.gd" id="9_vspawn"]
 [ext_resource type="Script" uid="uid://bro6lim7xpm3k" path="res://scripts/interiors/house_doors.gd" id="10_hdoors"]
@@ -22,15 +22,31 @@
 [ext_resource type="PackedScene" uid="uid://dkptupyrul6qs" path="res://assets/objects/signs/sign_lab.glb" id="12_p5y55"]
 [ext_resource type="PackedScene" uid="uid://cw7bqfb3k6tfi" path="res://assets/objects/signs/sign_grocerystore.glb" id="13_607w6"]
 [ext_resource type="PackedScene" uid="uid://dwufdf7bng4cu" path="res://assets/objects/signs/sign_restaurant.glb" id="14_gbjtk"]
+[ext_resource type="Shader" uid="uid://xusgixu8q4ml" path="res://assets/world/sky/low_poly_sky.gdshader" id="15_lpsky"]
+[ext_resource type="Script" uid="uid://yruq6emxesf0" path="res://scripts/day_night_cycle.gd" id="16_daynight"]
 [ext_resource type="PackedScene" uid="uid://bydycum10nh61" path="res://assets/objects/signs/sign_hotel.glb" id="16_ngvga"]
+[ext_resource type="Script" uid="uid://qvs7ggtyprev" path="res://scripts/distant_clouds.gd" id="17_farclouds"]
+[ext_resource type="Script" uid="uid://byusxh3ip3kkd" path="res://scripts/cloud_barrier.gd" id="18_cloudbarrier"]
+[ext_resource type="PackedScene" path="res://scenes/props/trees/tree_ash.tscn" id="19_5kn1u"]
+[ext_resource type="PackedScene" path="res://scenes/props/trees/tree_fir.tscn" id="20_6pngf"]
+[ext_resource type="PackedScene" path="res://scenes/props/trees/tree_oak.tscn" id="21_af14p"]
 [ext_resource type="PackedScene" uid="uid://bgjx7wfo18h74" path="res://assets/objects/signs/sign_bikeshop.glb" id="22_5kn1u"]
-[ext_resource type="Shader" path="res://assets/world/sky/low_poly_sky.gdshader" id="15_lpsky"]
-[ext_resource type="Script" path="res://scripts/day_night_cycle.gd" id="16_daynight"]
-[ext_resource type="Script" path="res://scripts/distant_clouds.gd" id="17_farclouds"]
-[ext_resource type="Script" path="res://scripts/cloud_barrier.gd" id="18_cloudbarrier"]
+[ext_resource type="PackedScene" path="res://scenes/props/trees/tree_norfolk.tscn" id="22_os2i4"]
+[ext_resource type="Script" path="res://scripts/door_paths.gd" id="23_doorpaths"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_lpsky"]
 shader = ExtResource("15_lpsky")
+shader_parameter/zenith_color = Color(0.24393876, 0.5, 0.89338434, 1)
+shader_parameter/horizon_color = Color(0.73370296, 0.857901, 0.962099, 1)
+shader_parameter/below_color = Color(0.6456586, 0.75495285, 0.84664714, 1)
+shader_parameter/glow_color = Color(1, 0.6435852, 0.37156215, 1)
+shader_parameter/glow_strength = 0.6740940785364504
+shader_parameter/sun_direction = Vector3(0.1450747, 0.2728458, 0.95105654)
+shader_parameter/star_amount = 0.0
+shader_parameter/star_color = Color(1, 0.97, 0.86, 1)
+shader_parameter/ring_degrees = 7.0
+shader_parameter/slices = 28.0
+shader_parameter/facet_jitter = 0.035
 
 [sub_resource type="Sky" id="Sky_xfw5b"]
 sky_material = SubResource("ShaderMaterial_lpsky")
@@ -55,6 +71,34 @@ radius = 40.9
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_a1vod"]
 
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_lawn"]
+height = 8.0
+radius = 40.85
+
+[sub_resource type="Gradient" id="Gradient_c25tf"]
+offsets = PackedFloat32Array(0, 0.24, 0.33, 0.45, 1)
+colors = PackedColorArray(0.02, 0.03, 0.09, 1, 0.07, 0.09, 0.24, 1, 0.24, 0.32, 0.6, 1, 0.26, 0.5, 0.88, 1, 0.2, 0.5, 0.93, 1)
+
+[sub_resource type="Gradient" id="Gradient_d2l41"]
+offsets = PackedFloat32Array(0, 0.24, 0.33, 0.4, 0.55, 1)
+colors = PackedColorArray(0.08, 0.1, 0.22, 1, 0.26, 0.22, 0.4, 1, 0.98, 0.58, 0.36, 1, 0.98, 0.8, 0.62, 1, 0.74, 0.86, 0.96, 1, 0.68, 0.84, 0.98, 1)
+
+[sub_resource type="Gradient" id="Gradient_joeg1"]
+offsets = PackedFloat32Array(0, 0.33, 1)
+colors = PackedColorArray(0.4, 0.25, 0.4, 1, 1, 0.5, 0.22, 1, 1, 0.86, 0.6, 1)
+
+[sub_resource type="Gradient" id="Gradient_15g77"]
+offsets = PackedFloat32Array(0.33, 0.45, 1)
+colors = PackedColorArray(1, 0.52, 0.28, 1, 1, 0.86, 0.7, 1, 1, 0.98, 0.94, 1)
+
+[sub_resource type="Gradient" id="Gradient_8atsx"]
+offsets = PackedFloat32Array(0, 0.24, 0.33, 0.45, 1)
+colors = PackedColorArray(0.2, 0.23, 0.36, 1, 0.4, 0.36, 0.52, 1, 1, 0.7, 0.6, 1, 1.08, 1.03, 1, 1, 1.12, 1.12, 1.12, 1)
+
+[sub_resource type="Gradient" id="Gradient_553ri"]
+offsets = PackedFloat32Array(0, 0.24, 0.33, 0.45, 1)
+colors = PackedColorArray(0.16, 0.19, 0.32, 1, 0.3, 0.28, 0.42, 1, 0.92, 0.66, 0.56, 1, 1, 0.94, 0.88, 1, 1, 1, 1, 1)
+
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_vxbe5"]
 radius = 0.875
 height = 3.25
@@ -69,12 +113,15 @@ height = 3.25
 environment = SubResource("Environment_v0kx1")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=874032906]
-transform = Transform3D(-1, -3.771617e-08, 5.3882975e-08, 1.1431656e-08, 0.70710665, 0.70710677, -6.4770376e-08, 0.70710677, -0.70710665, 0, 9, -9)
+transform = Transform3D(0.9885649, -0.04114412, 0.1450747, 0, 0.9620578, 0.2728458, -0.15079623, -0.2697258, 0.95105654, 0, 9, -9)
+light_color = Color(1, 0.8921225, 0.7642449, 1)
+light_energy = 1.15
 shadow_enabled = true
 
 [node name="CylinderTrack" type="AnimatableBody3D" parent="." unique_id=1918918546]
 sync_to_physics = false
 script = ExtResource("1_xfw5b")
+shift_limit = 30.25
 wall_roots = Array[NodePath]([NodePath("left_side_houses"), NodePath("right_side_houses"), NodePath("grass_strips")])
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="CylinderTrack" unique_id=122826540]
@@ -107,8 +154,21 @@ transform = Transform3D(0.99999994, 0, 0, 2.2737368e-13, 1.0000001, 0, 0, 0, 0.9
 visible = false
 mesh = SubResource("CylinderMesh_a1vod")
 
+[node name="LawnLeft" type="CollisionShape3D" parent="CylinderTrack"]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, -29.2, 0, 0)
+shape = SubResource("CylinderShape3D_lawn")
+
+[node name="LawnRight" type="CollisionShape3D" parent="CylinderTrack"]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 29.2, 0, 0)
+shape = SubResource("CylinderShape3D_lawn")
+
+[node name="DoorPaths" type="Node3D" parent="CylinderTrack"]
+script = ExtResource("23_doorpaths")
+house_roots = Array[NodePath]([NodePath("../left_side_houses"), NodePath("../right_side_houses")])
+grass_roots = Array[NodePath]([NodePath("../grass_strips")])
+
 [node name="left_side_houses" parent="CylinderTrack" unique_id=1304203326 instance=ExtResource("3_ul6q7")]
-transform = Transform3D(-2.491549e-07, 0, -5.7, 0, 5.7, 0, 5.7, 0, -2.491549e-07, 11, 0, 0)
+transform = Transform3D(-2.491549e-07, 0, -5.7, 2.3841858e-07, 5.6999993, -7.1054274e-15, 5.6999993, -2.3841858e-07, -2.4915488e-07, 5, 0, 0)
 
 [node name="sign_hardwarestore" parent="CylinderTrack/left_side_houses" unique_id=1236860971 instance=ExtResource("9_tu63b")]
 transform = Transform3D(-0.16485837, 0.060003534, -1.4874853e-08, 0.060003534, 0.16485837, 2.622838e-09, 1.4874853e-08, -2.622838e-09, -0.1754386, 2.8073282, 7.9821844, 6.4407196)
@@ -150,7 +210,7 @@ transform = Transform3D(-0.045148246, 0.16952975, -9.642157e-09, 0.16952975, 0.0
 transform = Transform3D(0.17541943, -0.0025949685, -8.3844043e-13, -0.0025949685, -0.17541943, -1.1342967e-10, 8.393286e-13, 1.13429696e-10, -0.1754386, -0.040119935, -8.707418, 6.415228)
 
 [node name="right_side_houses" parent="CylinderTrack" unique_id=719496194 instance=ExtResource("4_rreg6")]
-transform = Transform3D(-2.491549e-07, 0, -5.7, 0, 5.7, 0, 5.7, 0, -2.491549e-07, -11, 0, 0)
+transform = Transform3D(-2.491549e-07, 0, -5.7, 2.3841858e-07, 5.6999993, -7.1054274e-15, 5.6999993, -2.3841858e-07, -2.4915488e-07, -5, 0, 0)
 
 [node name="sign_thriftstore" parent="CylinderTrack/right_side_houses" unique_id=1572155800 instance=ExtResource("5_fj86v")]
 transform = Transform3D(0.06968846, 0.16100378, 4.6224855e-09, -0.16100378, 0.06968846, 7.0376993e-09, 4.6224855e-09, -7.0376993e-09, 0.1754386, 7.970783, 3.4201963, -6.263961)
@@ -199,25 +259,182 @@ transform = Transform3D(0.17467718, 0.016327692, 3.3284486e-11, -0.016327692, 0.
 
 [node name="grass_strips" parent="CylinderTrack" unique_id=2112181144 instance=ExtResource("5_grass")]
 
+[node name="grass_strips2" parent="CylinderTrack" unique_id=331994921 instance=ExtResource("5_grass")]
+transform = Transform3D(1.72, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="TreeFir8" parent="CylinderTrack/grass_strips2" unique_id=855793892 instance=ExtResource("20_6pngf")]
+transform = Transform3D(0.5813953, 0, 0, 0, -0.90005475, -0.43577683, 0, 0.43577683, -0.9000548, -32.331333, -36.63223, 17.736116)
+size = 1.5
+
+[node name="TreeAsh10" parent="CylinderTrack/grass_strips2" unique_id=1422915784 instance=ExtResource("19_5kn1u")]
+transform = Transform3D(-0.3059785, 0, 0.49436593, -0.047556028, -0.99843484, -0.02943391, 0.8489786, -0.055927906, 0.5254593, -34.728794, -40.6363, -2.2762659)
+size = 2.05
+
+[node name="TreeFir7" parent="CylinderTrack/grass_strips2" unique_id=1770408966 instance=ExtResource("20_6pngf")]
+transform = Transform3D(0.5813953, 0, 0, 0, 0.024003485, 0.9997119, 0, -0.9997119, 0.024003487, -34.60452, 0.9769419, -40.688274)
+size = 1.75
+
+[node name="TreeAsh" parent="CylinderTrack/grass_strips2" unique_id=1854157928 instance=ExtResource("19_5kn1u")]
+transform = Transform3D(0.21975863, 0, -0.53826267, -0.047978245, 0.9986563, -0.019588267, 0.92456776, 0.05182289, 0.37747693, 32.551193, 40.64531, 2.1091917)
+size = 1.75
+
+[node name="TreeFir" parent="CylinderTrack/grass_strips2" unique_id=1066242203 instance=ExtResource("20_6pngf")]
+transform = Transform3D(0.5813953, 0, 0, 0, 0.9569354, -0.29030094, 0, 0.29030094, 0.9569354, 30.411245, 38.947273, 11.8152485)
+size = 1.6
+
+[node name="TreeOak" parent="CylinderTrack/grass_strips2" unique_id=2073037588 instance=ExtResource("21_af14p")]
+transform = Transform3D(-0.5619996, 0, -0.1489193, -0.15586144, 0.7935553, 0.58819824, 0.20326222, 0.6084981, -0.76708186, 35.776, 32.297703, 24.765873)
+size = 1.6500000000000001
+
+[node name="TreeNorfolk" parent="CylinderTrack/grass_strips2" unique_id=2069816109 instance=ExtResource("22_os2i4")]
+transform = Transform3D(0.5813953, 0, 0, 0, 0.9750706, -0.22189504, 0, 0.22189505, 0.9750706, 39.69991, 39.685375, 9.031129)
+size = 1.6
+
+[node name="TreeOak2" parent="CylinderTrack/grass_strips2" unique_id=56222147 instance=ExtResource("21_af14p")]
+transform = Transform3D(-0.44469672, 0, 0.37452015, 0.5823285, 0.4275502, 0.6914437, -0.27541703, 0.9039916, -0.32702392, 39.3475, 17.401293, 36.792458)
+size = 1.3
+
+[node name="TreeFir2" parent="CylinderTrack/grass_strips2" unique_id=1049707663 instance=ExtResource("20_6pngf")]
+transform = Transform3D(0.5813953, 0, 0, 0, 0.333022, -0.9429191, 0, 0.9429191, 0.333022, 31.04385, 13.553995, 38.37681)
+size = 1.6500000000000001
+
+[node name="TreeAsh2" parent="CylinderTrack/grass_strips2" unique_id=2129111172 instance=ExtResource("19_5kn1u")]
+transform = Transform3D(0.5813953, 0, 0, 0, 0.07271235, -0.99735296, 0, 0.997353, 0.07271234, 32.90602, 2.9593925, 40.59227)
+size = 1.85
+
+[node name="TreeAsh3" parent="CylinderTrack/grass_strips2" unique_id=576361503 instance=ExtResource("19_5kn1u")]
+transform = Transform3D(-0.24230275, 0, -0.52849776, -0.7289298, 0.59747344, 0.3341957, 0.54311305, 0.8018887, -0.24900348, 24.653225, 24.31717, 32.63687)
+size = 2.05
+
+[node name="TreeFir3" parent="CylinderTrack/grass_strips2" unique_id=1211446272 instance=ExtResource("20_6pngf")]
+transform = Transform3D(0.5813953, 0, 0, 0, -0.8502688, -0.52634865, 0, 0.52634865, -0.85026884, 31.7516, -34.60594, 21.42239)
+size = 1.4000000000000001
+
+[node name="TreeNorfolk2" parent="CylinderTrack/grass_strips2" unique_id=105681133 instance=ExtResource("22_os2i4")]
+transform = Transform3D(0.5813953, 0, 0, 0, -0.94869643, -0.31618842, 0, 0.31618842, -0.94869643, 34.96312, -38.611946, 12.868869)
+size = 2.0
+
+[node name="TreeAsh4" parent="CylinderTrack/grass_strips2" unique_id=1494735642 instance=ExtResource("19_5kn1u")]
+transform = Transform3D(0.2844765, 0, -0.507044, -0.5564482, -0.7699999, -0.31219462, -0.6715291, 0.638044, -0.37676063, 38.41, -31.338997, 25.968391)
+size = 1.3
+
+[node name="TreeNorfolk3" parent="CylinderTrack/grass_strips2" unique_id=1409999270 instance=ExtResource("22_os2i4")]
+transform = Transform3D(0.5813953, 0, 0, 0, -0.68581843, -0.7277727, 0, 0.7277727, -0.68581843, 29.83622, -27.912811, 29.62035)
+size = 1.7000000000000002
+
+[node name="TreeAsh5" parent="CylinderTrack/grass_strips2" unique_id=1271431666 instance=ExtResource("19_5kn1u")]
+transform = Transform3D(0.35003728, 0, -0.4642138, 0.06159934, -0.9970196, 0.046448562, -0.796068, -0.07714887, -0.60026973, 35.016167, -40.578697, -3.139959)
+size = 2.0
+
+[node name="TreeOak3" parent="CylinderTrack/grass_strips2" unique_id=45682026 instance=ExtResource("21_af14p")]
+transform = Transform3D(-0.48757538, 0, 0.31668723, -0.21638313, -0.91771024, -0.33314604, 0.49987864, -0.39725044, 0.76961905, 36.776123, -37.350807, -16.168093)
+size = 1.4500000000000002
+
+[node name="TreeFir4" parent="CylinderTrack/grass_strips2" unique_id=1050895456 instance=ExtResource("20_6pngf")]
+transform = Transform3D(0.5813953, 0, 0, 0, 0.47499588, 0.879988, 0, -0.879988, 0.4749959, 30.738262, 19.332333, -35.815514)
+size = 1.6500000000000001
+
+[node name="TreeNorfolk4" parent="CylinderTrack/grass_strips2" unique_id=1766836738 instance=ExtResource("22_os2i4")]
+transform = Transform3D(0.5813953, 0, 0, 0, 0.024923561, 0.99968934, 0, -0.9996893, 0.024923565, 34.04711, 1.0143889, -40.687355)
+size = 1.6500000000000001
+
+[node name="TreeAsh6" parent="CylinderTrack/grass_strips2" unique_id=2029279870 instance=ExtResource("19_5kn1u")]
+transform = Transform3D(0.49476662, 0, -0.3053302, 0.4988281, 0.31272125, 0.80831677, 0.1642312, -0.9498449, 0.26612538, 37.458458, 12.727756, -38.658688)
+size = 2.15
+
+[node name="TreeFir5" parent="CylinderTrack/grass_strips2" unique_id=1544164545 instance=ExtResource("20_6pngf")]
+transform = Transform3D(0.5813953, 0, 0, 0, 0.6335078, 0.77373636, 0, -0.77373636, 0.6335077, 34.190956, 25.783768, -31.49107)
+size = 1.6500000000000001
+
+[node name="TreeAsh7" parent="CylinderTrack/grass_strips2" unique_id=1571479947 instance=ExtResource("19_5kn1u")]
+transform = Transform3D(-0.41488487, 0, -0.4072973, 0.38461655, 0.83580947, -0.3917815, 0.5855275, -0.54901975, -0.59643525, 35.96009, 34.017445, -22.345104)
+size = 1.9500000000000002
+
+[node name="TreeAsh8" parent="CylinderTrack/grass_strips2" unique_id=2127126484 instance=ExtResource("19_5kn1u")]
+transform = Transform3D(0.25065115, 0, -0.52458984, 0.8196303, -0.4181361, 0.39162266, -0.37728193, -0.9083844, -0.18026681, 32.537273, -17.018139, -36.971245)
+size = 1.85
+
+[node name="TreeAsh9" parent="CylinderTrack/grass_strips2" unique_id=1852130226 instance=ExtResource("19_5kn1u")]
+transform = Transform3D(-0.10013756, 0, 0.5727067, -0.85072875, 0.50411725, -0.14874959, -0.49658355, -0.8636352, -0.08682745, -36.26959, 20.517572, -35.149952)
+size = 2.5
+
+[node name="TreeFir6" parent="CylinderTrack/grass_strips2" unique_id=740055480 instance=ExtResource("20_6pngf")]
+transform = Transform3D(0.5813953, 0, -2.5282487e-10, 4.2498516e-10, 0.21188541, 0.9772945, 9.214025e-11, -0.9772945, 0.21188542, -36.06223, 8.623736, -39.775887)
+size = 2.0
+
+[node name="TreeNorfolk5" parent="CylinderTrack/grass_strips2" unique_id=2041359525 instance=ExtResource("22_os2i4")]
+transform = Transform3D(0.5813953, 0, 0, 0, 0.93088925, 0.36530155, 0, -0.36530158, 0.93088925, -35.510517, 37.88719, -14.867775)
+size = 2.35
+
+[node name="TreeNorfolk6" parent="CylinderTrack/grass_strips2" unique_id=774744885 instance=ExtResource("22_os2i4")]
+transform = Transform3D(0.5813953, 0, 0, 0, -0.87763387, 0.47933173, 0, -0.47933173, -0.8776338, -34.598404, -35.7197, -19.508802)
+size = 2.4
+
+[node name="TreeOak4" parent="CylinderTrack/grass_strips2" unique_id=871320782 instance=ExtResource("21_af14p")]
+transform = Transform3D(0.5224203, 0, 0.25514224, 0.43001717, -0.1995643, -0.8804881, 0.08757773, 0.9798847, -0.17932108, -36.069942, -8.122267, 39.881306)
+size = 2.0
+
+[node name="TreeAsh11" parent="CylinderTrack/grass_strips2" unique_id=711034597 instance=ExtResource("19_5kn1u")]
+transform = Transform3D(0.34297496, 0, 0.46945572, 0.5181213, -0.7669851, -0.37852898, 0.6193128, 0.6416649, -0.45245746, -35.253532, -31.216295, 26.115763)
+size = 1.7000000000000002
+
+[node name="TreeOak5" parent="CylinderTrack/grass_strips2" unique_id=2025095309 instance=ExtResource("21_af14p")]
+transform = Transform3D(0.37061322, 0, 0.44795802, 0.40914822, 0.8473562, -0.33850434, -0.6528776, 0.5310249, 0.5401513, -38.322594, 34.487396, 21.612713)
+size = 2.0
+
+[node name="TreeAsh12" parent="CylinderTrack/grass_strips2" unique_id=555712639 instance=ExtResource("19_5kn1u")]
+transform = Transform3D(-0.15979666, 0, 0.55900407, 0.8505593, 0.46629566, 0.24314047, -0.44833723, 0.88462895, -0.12816149, -36.174324, 18.978233, 36.0044)
+size = 2.05
+
+[node name="TreeAsh13" parent="CylinderTrack/grass_strips2" unique_id=1834437218 instance=ExtResource("19_5kn1u")]
+transform = Transform3D(-0.11302381, 0, 0.57030356, -0.88076013, -0.44022006, -0.17455067, 0.4318216, -0.8978899, 0.08557921, -34.53346, -17.916956, -36.54412)
+size = 2.35
+
+[node name="TreeFir9" parent="CylinderTrack/grass_strips2" unique_id=1798666449 instance=ExtResource("20_6pngf")]
+transform = Transform3D(0.5813953, 0, 0, 0, -0.9632541, -0.26859182, 0, 0.26859182, -0.9632541, -33.49516, -39.20444, 10.931687)
+size = 1.9000000000000001
+
+[node name="TreeFir10" parent="CylinderTrack/grass_strips2" unique_id=93426916 instance=ExtResource("20_6pngf")]
+transform = Transform3D(0.5813953, 0, 0, 0, 0.99962014, 0.02755871, 0, -0.027558712, 0.9996202, -37.02073, 40.68454, -1.1216396)
+size = 2.0
+
+[node name="TreeFir11" parent="CylinderTrack/grass_strips2" unique_id=214838821 instance=ExtResource("20_6pngf")]
+transform = Transform3D(0.5813953, 0, 0, 0, 0.5997561, -0.8001829, 0, 0.80018294, 0.5997561, -39.863052, 24.410074, 32.567448)
+size = 1.85
+
 [node name="CloudRing" type="Node3D" parent="." unique_id=886097660 node_paths=PackedStringArray("track")]
 script = ExtResource("8_clouds")
 track = NodePath("../CylinderTrack")
+tint = Color(1.0907075, 1.0540918, 1.0321225, 1)
 
-[node name="DistantClouds" type="Node3D" parent="."]
+[node name="DistantClouds" type="Node3D" parent="." unique_id=1341305116]
 script = ExtResource("17_farclouds")
+tint = Color(1.0907075, 1.0540918, 1.0321225, 1)
 
-[node name="CloudBarrier" type="Node3D" parent="."]
+[node name="CloudBarrier" type="Node3D" parent="." unique_id=1745687941]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -94.85373, 0)
+visible = false
 script = ExtResource("18_cloudbarrier")
+tint = Color(1.0907075, 1.0540918, 1.0321225, 1)
 
-[node name="DayNightCycle" type="Node3D" parent="." node_paths=PackedStringArray("sun_light", "world_environment", "clouds", "landscapes")]
+[node name="DayNightCycle" type="Node3D" parent="." unique_id=1357825167 node_paths=PackedStringArray("sun_light", "world_environment", "clouds", "landscapes")]
 script = ExtResource("16_daynight")
 sun_light = NodePath("../DirectionalLight3D")
 world_environment = NodePath("../WorldEnvironment")
 clouds = [NodePath("../CloudRing"), NodePath("../DistantClouds"), NodePath("../CloudBarrier")]
 landscapes = [NodePath("../HorizonLandscape")]
+zenith_colors = SubResource("Gradient_c25tf")
+horizon_colors = SubResource("Gradient_d2l41")
+glow_colors = SubResource("Gradient_joeg1")
+light_colors = SubResource("Gradient_15g77")
+cloud_tints = SubResource("Gradient_8atsx")
+landscape_tints = SubResource("Gradient_553ri")
 
 [node name="HorizonLandscape" type="Node3D" parent="." unique_id=1739204551]
 script = ExtResource("8_horizon")
+tint = Color(1, 0.95606124, 0.9121225, 1)
+haze_color = Color(0.73370296, 0.857901, 0.962099, 1)
+field_colors = PackedColorArray(0.44, 0.58, 0.36, 1, 0.52, 0.62, 0.38, 1, 0.62, 0.62, 0.42, 1, 0.4, 0.54, 0.34, 1, 0.56, 0.56, 0.4, 1, 0.48, 0.6, 0.42, 1)
 
 [node name="CharacterBody3D" type="CharacterBody3D" parent="." unique_id=1442652321 node_paths=PackedStringArray("cylinder_track")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 41.134, 0)
@@ -241,7 +458,7 @@ transform = Transform3D(2.5, 0, 0, 0, 2.5, 0, 0, 0, 2.5, 0, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 0.85086197, 0.5253893, 0, -0.5253893, 0.85086197, 0, 2.575, 0)
 
 [node name="Camera3D" type="Camera3D" parent="CharacterBody3D/CameraArm" unique_id=2092527440]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.355)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.3550014)
 fov = 74.0
 
 [node name="ObstacleArea" type="Area3D" parent="CharacterBody3D" unique_id=1456712222]
