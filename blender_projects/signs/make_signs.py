@@ -1,4 +1,4 @@
-"""Build the 11 low-poly shop signs that go above the house doors, save
+"""Build the 12 low-poly shop signs that go above the house doors, save
 signs.blend and export one .glb per sign into the Godot project
 (low-poly-quest-game/assets/objects/signs/).
 
@@ -67,6 +67,8 @@ SIGNS = [
      (0.97, 0.97, 0.95), (0.10, 0.52, 0.55), (0.98, 0.98, 0.96), "bike"),
     ("Lab",           "LAB",        "",      6.4, "rect",     "sans",
      (0.20, 0.45, 0.75), (0.95, 0.97, 0.98), (0.12, 0.35, 0.65), "flask"),
+    ("Hotel",         "HOTEL",      "",      8.0, "round",    "serif",
+     (0.82, 0.66, 0.25), (0.40, 0.08, 0.14), (0.95, 0.80, 0.38), "bed"),
 ]
 
 # ---- materials ---------------------------------------------------------------
@@ -418,7 +420,26 @@ def icon_flask():
     return [(merge([neck, lip, body]), glass), (juice, liquid), (bubbles, liquid)]
 
 
-ICONS = {"apple": icon_apple, "hanger": icon_hanger, "gear": icon_gear, "crate": icon_crate,
+def icon_bed():
+    wood = mat((0.45, 0.26, 0.12))
+    sheet = mat((0.96, 0.95, 0.92))
+    blanket = mat((0.20, 0.35, 0.65))
+    head = cube((0.14, 0.12, 1.0), (-0.7, -0.08, 0.05))
+    foot = cube((0.14, 0.12, 0.6), (0.7, -0.08, -0.15))
+    legs = [cube((0.1, 0.1, 0.2), (x, -0.08, -0.55)) for x in (-0.7, 0.7)]
+    frame = cube((1.5, 0.12, 0.14), (0, -0.08, -0.38))
+    mattress = cube((1.3, 0.2, 0.24), (0, -0.14, -0.2))
+    pillow = cube((0.34, 0.22, 0.16), (-0.42, -0.2, 0.0))
+    cover = cube((0.9, 0.24, 0.26), (0.18, -0.2, -0.12))
+    stars = merge([ico(0.12, (x, -0.1, 0.62)) for x in (-0.32, 0.0, 0.32)])
+    out = [(merge([head, foot, frame] + legs), wood), (merge([mattress, pillow]), sheet),
+           (cover, blanket), (stars, mat((0.95, 0.80, 0.38), 0.3, 0.9))]
+    for bm, _ in out:
+        tf(bm, (0, 0, 0.1), scale=(1.2, 1, 1.2))
+    return out
+
+
+ICONS = {"bed": icon_bed, "apple": icon_apple, "hanger": icon_hanger, "gear": icon_gear, "crate": icon_crate,
          "cocktail": icon_cocktail, "cutlery": icon_cutlery, "hammer": icon_hammer,
          "briefcase": icon_briefcase, "coin": icon_coin, "bike": icon_bike, "flask": icon_flask}
 
