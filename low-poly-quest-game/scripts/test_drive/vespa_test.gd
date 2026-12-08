@@ -161,7 +161,7 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	_help = Label.new()
-	_help.text = "DRIVING TEST\nV  spawn Vespa\nE  get on / off\nW  throttle   S  brake / reverse   A D  steer\nShift  sprint (on foot)   Space  jump (on foot)\nEsc  free mouse"
+	_help.text = "DRIVING TEST\nV  spawn Vespa\nE  get on / off\nW  throttle   S  brake / reverse   A D  steer\nShift  sprint (on foot)   Space  jump (on foot)\nP  get / drop a package (test)\nEsc  free mouse"
 	_help.position = Vector2(24, 20)
 	_help.add_theme_font_size_override("font_size", 22)
 	_help.add_theme_color_override("font_outline_color", Color.BLACK)

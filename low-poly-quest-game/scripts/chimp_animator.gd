@@ -28,6 +28,10 @@ extends Node3D
 ## Each clip is paced so its airborne part (between jump_takeoff_frac
 ## and jump_land_frac of its length) lasts as long as the real jump;
 ## after touching down the rest of the clip plays as the landing.
+##
+## Package: while PackageState.has_package is on, a PackageCarrier on the
+## chimp shows the duffle bag, in the right hand normally and on the back
+## while sprinting (a sprint jump keeps it on the back).
 
 @export var player: CharacterBody3D
 @export var animation_player: AnimationPlayer
@@ -84,6 +88,8 @@ var _jump_face_camera: bool = false
 var _jump_landed: bool = false
 var _jump_land_timer: float = 0.0
 
+var _carrier: PackageCarrier
+
 func _ready() -> void:
 	if player == null:
 		player = get_parent() as CharacterBody3D
@@ -96,6 +102,15 @@ func _ready() -> void:
 	if player:
 		player.jumped.connect(_on_jumped)
 		player.landed.connect(_on_landed)
+	var chimp := animation_player.get_parent() if animation_player else null
+	if chimp:
+		for c in chimp.get_children():
+			if c is PackageCarrier:
+				_carrier = c
+		if _carrier == null:
+			_carrier = PackageCarrier.new()
+			_carrier.name = "PackageCarrier"
+			chimp.add_child.call_deferred(_carrier)
 
 func _process(delta: float) -> void:
 	if player == null or animation_player == null:
@@ -106,6 +121,7 @@ func _process(delta: float) -> void:
 	var speed := move.length()
 	var moving := speed > idle_threshold
 	var sprinting: bool = player.is_sprinting()
+	_update_package(sprinting)
 
 	if _jump_clip != &"":
 		_process_jump(delta, move, speed, moving)
@@ -146,6 +162,14 @@ func _process(delta: float) -> void:
 	_play(anim)
 	animation_player.speed_scale = anim_speed
 	global_rotation.y = _yaw
+
+func _update_package(sprinting: bool) -> void:
+	if _carrier == null:
+		return
+	var mode := PackageCarrier.Mode.NONE
+	if PackageState.has_package:
+		mode = PackageCarrier.Mode.BACK if sprinting else PackageCarrier.Mode.HAND
+	_carrier.set_mode(mode)
 
 ## Instantly face away from the camera (e.g. after being teleported).
 func snap_facing() -> void:

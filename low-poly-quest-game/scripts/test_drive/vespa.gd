@@ -133,6 +133,7 @@ var _wheel_front: Node3D
 var _wheel_rear: Node3D
 var _steering_rest: Basis
 var _rider_anim: AnimationPlayer
+var _rider_package: PackageCarrier
 var _rider_rest: Transform3D
 var _model_rest: Transform3D
 
@@ -171,6 +172,10 @@ func _ready() -> void:
 	_rider_rest = _rider.transform
 	_model_rest = _model.transform
 	_rider.visible = false
+	# The duffle bag on the rider's back while carrying a package.
+	_rider_package = PackageCarrier.new()
+	_rider_package.name = "PackageCarrier"
+	_rider.add_child(_rider_package)
 	_camera_rig.top_level = true
 	_camera.current = false
 	_snap_camera()
@@ -293,6 +298,9 @@ func _process(delta: float) -> void:
 	_update_pulse(delta)
 	_update_camera(delta)
 	_fill_engine_audio()
+	if _rider_package:
+		_rider_package.set_mode(PackageCarrier.Mode.BACK if _ridden and PackageState.has_package
+			else PackageCarrier.Mode.NONE)
 
 func _update_engine(throttle_in: float, brake_in: float, delta: float) -> void:
 	_throttle = move_toward(_throttle, throttle_in if _engine_on else 0.0, 6.0 * delta)
