@@ -21,7 +21,7 @@ class_name DistantClouds
 		cloud_count = max(v, 0)
 		_queue_rebuild()
 ## Distance from the camera. Keep it inside the sun's distance
-## (DayNightCycle > Sun Distance, 1500 m) so the sun sets behind them.
+## (DayNightCycle > Sun Distance, 2400 m) so the sun sets behind them.
 @export var distance_min: float = 800.0:
 	set(v):
 		distance_min = v

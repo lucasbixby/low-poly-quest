@@ -41,6 +41,9 @@ signal hour_changed(hour: int)
 ## Clouds to tint with the time of day (CloudRing or DistantClouds,
 ## anything with a `tint` property).
 @export var clouds: Array[Node3D] = []
+## Horizon landscapes (HorizonLandscape) to tint, and whose haze colour
+## follows the sky's horizon colour.
+@export var landscapes: Array[Node3D] = []
 
 @export_group("Sun path")
 ## Compass direction the sun rises from, in degrees around the vertical.
@@ -62,7 +65,7 @@ signal hour_changed(hour: int)
 ## How far away the sun and moon are drawn. Anything meant to hide them
 ## (horizon landscape, distant clouds) must be closer than this, and the
 ## camera's Far must be farther.
-@export var sun_distance: float = 1500.0:
+@export var sun_distance: float = 2400.0:
 	set(v):
 		sun_distance = v
 		_place_bodies()
@@ -121,6 +124,12 @@ signal hour_changed(hour: int)
 	[0.33, Color(1.0, 0.7, 0.6)],
 	[0.45, Color(1.08, 1.03, 1.0)],
 	[1.0, Color(1.12, 1.12, 1.12)]])
+@export var landscape_tints: Gradient = _gradient([
+	[0.0, Color(0.16, 0.19, 0.32)],
+	[0.24, Color(0.3, 0.28, 0.42)],
+	[0.33, Color(0.92, 0.66, 0.56)],
+	[0.45, Color(1.0, 0.94, 0.88)],
+	[1.0, Color(1.0, 1.0, 1.0)]])
 
 @export_group("Performance")
 ## The sky's lighting is recomputed when its colours change, so they're
@@ -247,6 +256,13 @@ func _apply(update_sky: bool) -> void:
 	for c in clouds:
 		if c and "tint" in c:
 			c.tint = tint
+	var land_tint := landscape_tints.sample(h)
+	for l in landscapes:
+		if l:
+			if "tint" in l:
+				l.tint = land_tint
+			if "haze_color" in l:
+				l.haze_color = horizon
 	if world_environment and world_environment.environment:
 		var env := world_environment.environment
 		env.ambient_light_energy = lerpf(day_ambient, night_ambient, night)
