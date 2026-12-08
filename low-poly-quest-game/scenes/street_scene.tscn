@@ -12,6 +12,7 @@
 [ext_resource type="Script" uid="uid://cwrer0a5n3544" path="res://scripts/chimp_animator.gd" id="7_chanim"]
 [ext_resource type="PackedScene" uid="uid://j1ynvdxgtchv" path="res://assets/objects/signs/sign_factory.glb" id="7_ix31e"]
 [ext_resource type="Script" uid="uid://c24c2jf1ph44h" path="res://scripts/cloud_ring.gd" id="8_clouds"]
+[ext_resource type="Script" uid="uid://cbq558j6qfopk" path="res://scripts/horizon_landscape.gd" id="8_horizon"]
 [ext_resource type="PackedScene" uid="uid://dbfvt78nr07d8" path="res://assets/objects/signs/sign_office.glb" id="8_g4ya2"]
 [ext_resource type="PackedScene" uid="uid://ci7tg6dfc0vmo" path="res://assets/objects/signs/sign_hardwarestore.glb" id="9_tu63b"]
 [ext_resource type="Script" uid="uid://b6l5va6xjkhxb" path="res://scripts/vespa_spawner.gd" id="9_vspawn"]
@@ -191,6 +192,9 @@ transform = Transform3D(0.15913056, 0.07386591, 7.128471e-10, -0.07386591, 0.159
 script = ExtResource("8_clouds")
 track = NodePath("../CylinderTrack")
 
+[node name="HorizonLandscape" type="Node3D" parent="." unique_id=1739204551]
+script = ExtResource("8_horizon")
+
 [node name="CharacterBody3D" type="CharacterBody3D" parent="." unique_id=1442652321 node_paths=PackedStringArray("cylinder_track")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 41.134, 0)
 script = ExtResource("1_00eth")
@@ -233,4 +237,4 @@ player = NodePath("../CharacterBody3D")
 track = NodePath("../CylinderTrack")
 vespa_spawner = NodePath("../VespaSpawner")
 house_roots = [NodePath("../CylinderTrack/left_side_houses"), NodePath("../CylinderTrack/right_side_houses")]
-hide_while_inside = [NodePath("../CylinderTrack"), NodePath("../CloudRing"), NodePath("../DirectionalLight3D")]
+hide_while_inside = [NodePath("../CylinderTrack"), NodePath("../CloudRing"), NodePath("../HorizonLandscape"), NodePath("../DirectionalLight3D")]
