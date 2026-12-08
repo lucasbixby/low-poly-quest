@@ -26,6 +26,7 @@
 [ext_resource type="Shader" path="res://assets/world/sky/low_poly_sky.gdshader" id="15_lpsky"]
 [ext_resource type="Script" path="res://scripts/day_night_cycle.gd" id="16_daynight"]
 [ext_resource type="Script" path="res://scripts/distant_clouds.gd" id="17_farclouds"]
+[ext_resource type="Script" path="res://scripts/cloud_barrier.gd" id="18_cloudbarrier"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_lpsky"]
 shader = ExtResource("15_lpsky")
@@ -198,11 +199,14 @@ track = NodePath("../CylinderTrack")
 [node name="DistantClouds" type="Node3D" parent="."]
 script = ExtResource("17_farclouds")
 
+[node name="CloudBarrier" type="Node3D" parent="."]
+script = ExtResource("18_cloudbarrier")
+
 [node name="DayNightCycle" type="Node3D" parent="." node_paths=PackedStringArray("sun_light", "world_environment", "clouds", "landscapes")]
 script = ExtResource("16_daynight")
 sun_light = NodePath("../DirectionalLight3D")
 world_environment = NodePath("../WorldEnvironment")
-clouds = [NodePath("../CloudRing"), NodePath("../DistantClouds")]
+clouds = [NodePath("../CloudRing"), NodePath("../DistantClouds"), NodePath("../CloudBarrier")]
 landscapes = [NodePath("../HorizonLandscape")]
 
 [node name="HorizonLandscape" type="Node3D" parent="." unique_id=1739204551]
@@ -250,4 +254,4 @@ player = NodePath("../CharacterBody3D")
 track = NodePath("../CylinderTrack")
 vespa_spawner = NodePath("../VespaSpawner")
 house_roots = [NodePath("../CylinderTrack/left_side_houses"), NodePath("../CylinderTrack/right_side_houses")]
-hide_while_inside = [NodePath("../CylinderTrack"), NodePath("../CloudRing"), NodePath("../HorizonLandscape"), NodePath("../DirectionalLight3D"), NodePath("../DistantClouds"), NodePath("../DayNightCycle")]
+hide_while_inside = [NodePath("../CylinderTrack"), NodePath("../CloudRing"), NodePath("../HorizonLandscape"), NodePath("../CloudBarrier"), NodePath("../DirectionalLight3D"), NodePath("../DistantClouds"), NodePath("../DayNightCycle")]

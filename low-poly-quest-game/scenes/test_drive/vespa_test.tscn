@@ -807,4 +807,4 @@ transform = Transform3D(1, 0, 0, 0, 0.85086197, 0.5253893, 0, -0.5253893, 0.8508
 [node name="Camera3D" type="Camera3D" parent="Player/CameraArm" unique_id=1810916780]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.355)
 current = true
-far = 1000.0
+far = 4000.0
