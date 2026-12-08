@@ -289,10 +289,11 @@ def bag_object(name, mat, handle_h, tabs=True, pinch=0.45):
 
 # ---- shoulder strap around the chimp's chest --------------------------------------
 SHOULDER = Vector((-0.115, 0.0, 1.075))   # over the right shoulder (chimp's right = -X)
-ARMPIT = Vector((0.165, 0.0, 0.80))       # under the left arm, low on the ribs
+ARMPIT = Vector((0.165, 0.0, 0.77))       # under the left arm, low on the ribs
 STRAP_GAP = 0.012                         # strap floats this far off the fur
-BACK_SHIFT = 0.08                         # bag slides this far down the strap from mid-back
+BACK_SHIFT = 0.13                         # bag slides this far down the strap from mid-back
 WORN_SQUASH = 0.75                        # a worn bag flattens against the back
+WORN_SAG = 0.035                          # its middle droops this much below its ends
 BACK_GAP = -0.008
 
 
@@ -364,6 +365,10 @@ def worn_objects(mat):
     body_centre = Vector((0, 0, H / 2))
     squash = Matrix.Diagonal((1, WORN_SQUASH, 1, 1))
     bag.data.transform(squash @ Matrix.Translation(-body_centre))
+    # sag: hanging from the strap at both ends, the middle drops
+    for vtx in bag.data.vertices:
+        t = max(0.0, 1 - (2 * vtx.co.x / L) ** 2)
+        vtx.co.z -= WORN_SAG * t
     bag.matrix_world = Matrix.Translation(centre) @ rot
     return bag, strap
 
