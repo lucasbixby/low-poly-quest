@@ -33,6 +33,7 @@
 [ext_resource type="PackedScene" uid="uid://bgjx7wfo18h74" path="res://assets/objects/signs/sign_bikeshop.glb" id="22_5kn1u"]
 [ext_resource type="PackedScene" path="res://scenes/props/trees/tree_norfolk.tscn" id="22_os2i4"]
 [ext_resource type="Script" path="res://scripts/door_paths.gd" id="23_doorpaths"]
+[ext_resource type="Texture2D" uid="uid://cgva04dgyfs60" path="res://assets/world/videogame_cylinder_road_asphalt_02_diff_2k.jpg" id="24_sidewalktex"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_lpsky"]
 shader = ExtResource("15_lpsky")
@@ -166,6 +167,7 @@ shape = SubResource("CylinderShape3D_lawn")
 script = ExtResource("23_doorpaths")
 house_roots = Array[NodePath]([NodePath("../left_side_houses"), NodePath("../right_side_houses")])
 grass_roots = Array[NodePath]([NodePath("../grass_strips")])
+texture = ExtResource("24_sidewalktex")
 
 [node name="left_side_houses" parent="CylinderTrack" unique_id=1304203326 instance=ExtResource("3_ul6q7")]
 transform = Transform3D(-2.491549e-07, 0, -5.7, 2.3841858e-07, 5.6999993, -7.1054274e-15, 5.6999993, -2.3841858e-07, -2.4915488e-07, 5, 0, 0)

@@ -40,7 +40,13 @@ extends Node3D
 ## Length of one paving slab along the path, and the gap between slabs (m).
 @export var slab_length: float = 1.8
 @export var slab_gap: float = 0.08
-@export var color: Color = Color(0.74, 0.71, 0.66)
+## Tint multiplied over the texture (white = the texture as it is).
+@export var color: Color = Color(1, 1, 1)
+## Surface texture. The street scene uses the sidewalk's own texture.
+@export var texture: Texture2D
+## How much of the texture one meter covers. 0.49 matches the
+## sidewalk slabs in the road model.
+@export var uv_per_meter: float = 0.49
 
 @export_tool_button("Rebuild paths") var rebuild_button: Callable = _build
 
@@ -48,6 +54,9 @@ extends Node3D
 ## width (m), used to clear grass tufts.
 var _footprints: Array[Dictionary] = []
 var _mesh_instance: MeshInstance3D
+## Texture offset for the path being built, so paths don't all show the
+## same patch of the texture.
+var _uv_offset := Vector2.ZERO
 
 func _ready() -> void:
 	_build()
@@ -79,7 +88,8 @@ func _build() -> void:
 	st.generate_normals()
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
-	mat.roughness = 1.0
+	mat.albedo_texture = texture
+	mat.roughness = 0.9
 	st.set_material(mat)
 	_mesh_instance = MeshInstance3D.new()
 	_mesh_instance.name = "PathMesh"
@@ -118,6 +128,7 @@ func _add_path(st: SurfaceTool, door: Dictionary) -> void:
 	var x0 := side * start_x
 	var x1 := bottom.x - side * door_gap
 	_footprints.append({"x_min": minf(x0, x1), "x_max": maxf(x0, x1), "angle": angle, "half_width": half_w})
+	_uv_offset = Vector2(fposmod(angle * 7.31, 1.0), fposmod(bottom.x * 0.173 + angle * 3.7, 1.0))
 	var length := absf(x1 - x0)
 	var slabs := maxi(1, roundi(length / slab_length))
 	var step := length / slabs
@@ -154,12 +165,25 @@ func _add_slab(st: SurfaceTool, xa: float, xb: float, angle: float, half_w: floa
 ## Adds a quad, wound so its face points away from the street's axis
 ## for the top (the other faces are made to match).
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
-	st.add_vertex(a)
-	st.add_vertex(c)
-	st.add_vertex(b)
-	st.add_vertex(a)
-	st.add_vertex(d)
-	st.add_vertex(c)
+	# Texture coordinates in meters along the ground: x, distance around
+	# the street, and height. Each face uses the two that change across it.
+	var m: Array[Vector3] = []
+	for p in [a, b, c, d]:
+		m.append(Vector3(p.x, atan2(p.z, p.y) * top_radius, Vector2(p.y, p.z).length()))
+	var lo: Vector3 = m[0]
+	var hi: Vector3 = m[0]
+	for v in m:
+		lo = lo.min(v)
+		hi = hi.max(v)
+	var span := hi - lo
+	var flat := 0 if span.x <= span.y and span.x <= span.z else (1 if span.y <= span.z else 2)
+	var uvs: Array[Vector2] = []
+	for v in m:
+		var uv := Vector2(v.y, v.z) if flat == 0 else (Vector2(v.x, v.z) if flat == 1 else Vector2(v.x, v.y))
+		uvs.append(uv * uv_per_meter + _uv_offset)
+	for i in [0, 2, 1, 0, 3, 2]:
+		st.set_uv(uvs[i])
+		st.add_vertex([a, b, c, d][i])
 
 ## Removes grass tuft triangles that sit on a path, so they don't stick
 ## up through it. Each grass mesh gets its own trimmed copy; the
