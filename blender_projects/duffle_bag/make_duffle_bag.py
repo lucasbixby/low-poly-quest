@@ -6,8 +6,8 @@ Run headless:
   /Applications/Blender.app/Contents/MacOS/Blender -b --python make_duffle_bag.py
 Optional `-- --render` also renders preview shots into renders/.
 
-Units are the chimp's (the chimp is ~1.16 m tall in Blender, 2.5x in Godot),
-so the bag is chimp-sized: 0.30 long, 0.145 tall, 0.13 deep.
+Units are the chimp's (the chimp is ~1.16 m tall in Blender, 2.5x in Godot).
+At SIZE 1.3 the bag is 0.39 long, 0.19 tall, 0.17 deep.
 
 Outputs
   duffle_bag.glb       the bag held by its handles: the origin is the middle of
@@ -41,12 +41,13 @@ os.makedirs(TEX_DIR, exist_ok=True)
 os.makedirs(RENDER_DIR, exist_ok=True)
 
 # ---- size (chimp units) --------------------------------------------------------
-L, H, D = 0.30, 0.145, 0.13       # length (X), height (Z), depth (Y)
-CORNER = 0.035                    # rounded long edges
+SIZE = 1.3                        # overall size; 1.0 = 0.30 long
+L, H, D = 0.30 * SIZE, 0.145 * SIZE, 0.13 * SIZE   # length (X), height (Z), depth (Y)
+CORNER = 0.035 * SIZE             # rounded long edges
 BULGE = 0.07                      # the middle is this much fatter than the ends
-HANDLE_X = (-0.068, 0.046)        # where the handle webbing meets the top (from the photo)
-HANDLE_H = 0.065                  # handle arch height above the top
-WEB_W, WEB_T = 0.026, 0.005       # webbing width / thickness
+HANDLE_X = (-0.068 * SIZE, 0.046 * SIZE)   # where the handle webbing meets the top (from the photo)
+HANDLE_H = 0.065 * SIZE           # handle arch height above the top
+WEB_W, WEB_T = 0.026 * SIZE, 0.005 * SIZE  # webbing width / thickness
 
 # ---- atlas (1024 px), regions x0, y0, x1, y1 measured from the top-left ---------
 ATLAS = 1024
@@ -253,10 +254,10 @@ def handles(bm, height, pinch=0.45):
     # padded grip wrapped round both handles at the top
     if pinch <= 0:
         return Vector((xm, 0, top - 0.004 + height))   # laid flat: no grip
-    gl = 0.075 * (1 - pinch)
+    gl = 0.075 * SIZE * (1 - pinch)
     gz = top - 0.004 + height
     path = [Vector((xm + gl * (i / 4 - 0.5), 0, gz - 0.002)) for i in range(5)]
-    ribbon(bm, path, [Vector((0, 0, 1))] * 5, 0.024, 0.013)
+    ribbon(bm, path, [Vector((0, 0, 1))] * 5, 0.024 * SIZE, 0.013 * SIZE)
     return Vector((xm, 0, gz))
 
 
