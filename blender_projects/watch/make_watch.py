@@ -42,8 +42,13 @@ RENDER_DIR = os.path.join(HERE, "renders", MODE)
 HUD_ROLL = 15.0               # clockwise roll of the face, degrees
 HUD_SCREEN_W = 10.6           # screen width in watch units for the preview
 HUD_CORNER = (0.92, -1.0)     # bottom-right screen corner relative to the face centre
-HUD_TOP_PATH = [("S", 0.0), ("A", -75, 0.9), ("S", 1.5)]  # curls straight off the right edge
-HUD_BOTTOM_PATH = [("S", 0.0), ("A", -75, 0.45), ("S", 1.5), ("A", 90, 0.9), ("S", 1.5)]  # along the bottom edge, then curls off it
+# Upper band: a straight run from under the case, angled off the right edge.
+# (Screen space, relative to the face centre; it sits a little lower so it
+# tucks under the dial and bezel.)
+HUD_TOP_START = (0.15, 0.52)
+HUD_TOP_HEADING = 35.0
+HUD_TOP_PATH = [("S", 2.6)]
+HUD_BOTTOM_PATH = [("S", 0.0), ("A", -75, 0.45), ("S", 1.95), ("A", 90, 0.9), ("S", 1.5)]  # along the bottom edge, then curls off it
 
 # What the preview LCD shows (Godot drives this at runtime).
 PREVIEW_TIME = "1025"
@@ -463,7 +468,7 @@ def strap_frames_item(sgn):
     return frames
 
 
-def strap_frames_flat(start, heading, segments, step=0.08):
+def strap_frames_flat(start, heading, segments, step=0.08, z=STRAP_TOP_Z):
     """Flat strap in the face plane. start/heading are in SCREEN space (relative to
     the face centre, +Y up on screen); segments: ("S", length) or ("A", turn_deg,
     radius). Returned frames are in the watch's local space."""
@@ -493,7 +498,7 @@ def strap_frames_flat(start, heading, segments, step=0.08):
         fwd = to_local @ Vector((math.cos(a), math.sin(a), 0))
         lat = fwd.cross(up)
         c = to_local @ q
-        frames.append((Vector((c.x, c.y, STRAP_TOP_Z)), lat, up))
+        frames.append((Vector((c.x, c.y, z)), lat, up))
     return frames
 
 
@@ -531,16 +536,16 @@ for side, sgn in (("Top", 1), ("Bottom", -1)):
         place_ridges(side, frames, 0.60, 0.52)
     else:
         a = math.radians(-HUD_ROLL)
-        lug = Vector((0, sgn * 0.9))
+        lug = Vector((0, 0.5 if sgn > 0 else -0.9))  # top band starts under the case
         start = (lug.x * math.cos(a) - lug.y * math.sin(a), lug.x * math.sin(a) + lug.y * math.cos(a))
         if sgn > 0:   # up the right edge of the screen
-            frames = strap_frames_flat(start, 90 - HUD_ROLL, HUD_TOP_PATH)
+            frames = strap_frames_flat(HUD_TOP_START, HUD_TOP_HEADING, HUD_TOP_PATH, z=0.34)
         else:         # along the bottom edge of the screen
             frames = strap_frames_flat(start, 270 - HUD_ROLL, HUD_BOTTOM_PATH)
         sweep_strap(f"Strap{side}", frames)
         if sgn > 0:
-            place_ridges(side, frames, 0.40, 0.42)   # tighter ridges on the upper band
-            place_ridges(side, frames, 0.40, 0.62, groove, "StrapGroove")  # lines between them
+            place_ridges(side, frames, 0.40, 0.55)   # tighter ridges on the upper band
+            place_ridges(side, frames, 0.40, 0.75, groove, "StrapGroove")  # lines between them
         else:
             place_ridges(side, frames, 0.62, 0.95)
 
