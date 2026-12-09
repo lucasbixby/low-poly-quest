@@ -1,13 +1,17 @@
-"""Build the low-poly digital sports watch used as the in-game clock HUD, and
-save watch.blend next to this script.
+"""Build the low-poly digital sports watch, in two versions:
+  * item (default): a normal watch with short strap stubs -> watch.blend
+    (root "Watch"), for use as an item in the game.
+  * HUD (`-- --hud`): the same watch rolled HUD_ROLL degrees, with long flat
+    bands bent to run along the right and bottom screen edges -> watch_hud.blend
+    (root "WatchHUD"). Tweak HUD_ROLL / HUD_TOP_PATH / HUD_BOTTOM_PATH.
 
 Run headless (from anywhere):
-  /Applications/Blender.app/Contents/MacOS/Blender -b --python make_watch.py
-Optional `-- --render` also renders preview images into renders/.
-Optional `-- --export` also exports watch.glb next to this script.
+  /Applications/Blender.app/Contents/MacOS/Blender -b --python make_watch.py [-- --hud]
+Optional `--render` also renders preview images into renders/item or renders/hud.
+Optional `--export` also exports watch.glb / watch_hud.glb next to this script.
 
 Conventions (Blender, Z up, 1 unit ~ 2.5 cm, case is ~2.2 units across):
-  * Everything is parented under the empty "WatchHUD". Its origin is the
+  * Everything is parented under the root empty ("Watch" / "WatchHUD"). Its origin is the
     middle of the watch face. The face points -Y (which is +Z in Godot, toward
     a default Godot camera) and 12 o'clock points +Z (up in Godot).
   * The parts are modelled lying flat (face up, 12 o'clock +Y) and the root
@@ -30,7 +34,16 @@ HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in dir() else \
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 RENDER = "--render" in argv
 EXPORT = "--export" in argv
-RENDER_DIR = os.path.join(HERE, "renders")
+MODE = "hud" if "--hud" in argv else "item"
+BASENAME = "watch_hud" if MODE == "hud" else "watch"
+RENDER_DIR = os.path.join(HERE, "renders", MODE)
+
+# HUD version only: how the watch sits in the bottom-right corner of the screen.
+HUD_ROLL = 15.0               # clockwise roll of the face, degrees
+HUD_SCREEN_W = 10.6           # screen width in watch units for the preview
+HUD_CORNER = (1.15, -1.18)    # bottom-right screen corner relative to the face centre
+HUD_TOP_PATH = [("S", 0.25), ("A", HUD_ROLL, 1.0), ("S", 2.8), ("A", -35, 1.6), ("S", 4.0)]  # up the right edge, then off it
+HUD_BOTTOM_PATH = [("S", 0.1), ("A", -75, 0.6), ("S", 2.4), ("A", 35, 1.6), ("S", 4.0)]  # along the bottom edge, then off it
 
 # What the preview LCD shows (Godot drives this at runtime).
 PREVIEW_TIME = "1025"
@@ -85,7 +98,7 @@ mat("lcd_ghost", (0.075, 0.08, 0.085), rough=0.4)
 mat("lcd_digit", (0.95, 0.78, 0.45), rough=0.4, emit=0.6)
 
 # ---- helpers ------------------------------------------------------------------
-ROOT = bpy.data.objects.new("WatchHUD", None)
+ROOT = bpy.data.objects.new("WatchHUD" if MODE == "hud" else "Watch", None)
 ROOT.empty_display_size = 1.5
 col.objects.link(ROOT)
 
@@ -390,33 +403,25 @@ for i, deg in enumerate((38, 142, 218, 322)):
          Matrix.Rotation(a, 4, 'Z') @ Matrix.Rotation(math.pi / 2, 4, 'Y'))
     cyl(f"Button{i}", 0.08, 0.12, 10, m, "watch_button")
 
-# ---- strap stubs --------------------------------------------------------------
+# ---- straps ------------------------------------------------------------------
 STRAP_HALF_W = 0.66
 STRAP_T = 0.24
-STRAP_Y0, STRAP_Y1 = 0.90, 2.45
+STRAP_TOP_Z = 0.44
 
 
-def strap_top(y):
-    t = max(0.0, y - 1.05)
-    return 0.44 - 0.22 * t * t
+def strap_section(w, zt):
+    zb, c = zt - STRAP_T, 0.06
+    return [(-w + c, zb), (w - c, zb), (w, zb + c), (w, zt - c), (w - c, zt),
+            (-w + c, zt), (-w, zt - c), (-w, zb + c)]
 
 
-def strap_slope(y):
-    return -0.44 * max(0.0, y - 1.05)
-
-
-for side, sgn in (("Top", 1), ("Bottom", -1)):
+def sweep_strap(name, frames):
+    """frames: list of (centre Vector3, lateral Vector3, up Vector3)."""
     bm = bmesh.new()
     rings = []
-    steps = 14
-    for k in range(steps + 1):
-        y = STRAP_Y0 + (STRAP_Y1 - STRAP_Y0) * k / steps
-        zt = strap_top(y)
-        zb = zt - STRAP_T
-        w, c = STRAP_HALF_W, 0.06
-        sec = [(-w + c, zb), (w - c, zb), (w, zb + c), (w, zt - c), (w - c, zt),
-               (-w + c, zt), (-w, zt - c), (-w, zb + c)]
-        rings.append([bm.verts.new((x, sgn * y, z)) for x, z in sec])
+    for c, lat, up in frames:
+        rings.append([bm.verts.new(c + lat * x + up * (z - STRAP_TOP_Z))
+                      for x, z in strap_section(STRAP_HALF_W, STRAP_TOP_Z)])
     for r0, r1 in zip(rings, rings[1:]):
         for i in range(8):
             j = (i + 1) % 8
@@ -424,32 +429,119 @@ for side, sgn in (("Top", 1), ("Bottom", -1)):
     bm.faces.new(rings[0])
     bm.faces.new(list(reversed(rings[-1])))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    obj_from_bm(f"Strap{side}", bm, "watch_red")
+    obj_from_bm(name, bm, "watch_red")
 
-    # Raised cross ridges with two dimples each, like the reference band.
-    for k, y in enumerate((1.42, 2.02)):
-        tilt = math.atan(strap_slope(y))
-        z = strap_top(y) + 0.02
-        box(f"StrapRidge{side}{k}", (1.30, 0.30, 0.14), (0, sgn * y, z + 0.02), "watch_red",
-            rot=(-sgn * tilt, 0, 0), bevel=0.035)
-        for x in (-0.40, 0.40):
-            up = Vector((0, -sgn * math.sin(tilt), math.cos(tilt)))
-            base = Vector((x, sgn * y, z + 0.02)) + up * 0.05
-            m = (Matrix.Translation(base) @ Matrix.Rotation(-sgn * tilt, 4, 'X') @
-                 Matrix.Diagonal((1.6, 1.0, 1.0, 1.0)))
-            cyl(f"StrapDimple{side}{k}_{'L' if x < 0 else 'R'}", 0.055, 0.025, 8, m, "watch_red_dark")
+
+def ridge(name, c, fwd, lat, up):
+    """Raised cross ridge with two dimples, sitting on the strap at c."""
+    rot = Matrix((lat, fwd, up)).transposed().to_4x4()
+    base = c + up * 0.04
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=(1.30, 0.30, 0.14), verts=bm.verts)
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.035, segments=1, affect='EDGES', profile=0.5)
+    bmesh.ops.transform(bm, matrix=Matrix.Translation(base) @ rot, verts=bm.verts)
+    obj_from_bm(name, bm, "watch_red")
+    for x in (-0.40, 0.40):
+        m = (Matrix.Translation(base + lat * x + up * 0.05) @ rot @
+             Matrix.Diagonal((1.6, 1.0, 1.0, 1.0)))
+        cyl(f"{name}_Dimple{'L' if x < 0 else 'R'}", 0.055, 0.025, 8, m, "watch_red_dark")
+
+
+def strap_frames_item(sgn):
+    """Short stub that curls away behind the wrist (normal watch)."""
+    frames = []
+    for k in range(15):
+        y = 0.90 + (2.45 - 0.90) * k / 14
+        t = max(0.0, y - 1.05)
+        z = STRAP_TOP_Z - 0.22 * t * t
+        slope = -0.44 * t
+        fwd = Vector((0, sgn, slope)).normalized()
+        lat = Vector((1, 0, 0))
+        up = lat.cross(fwd) * sgn
+        frames.append((Vector((0, sgn * y, z)), lat, up))
+    return frames
+
+
+def strap_frames_flat(start, heading, segments, step=0.08):
+    """Flat strap in the face plane. start/heading are in SCREEN space (relative to
+    the face centre, +Y up on screen); segments: ("S", length) or ("A", turn_deg,
+    radius). Returned frames are in the watch's local space."""
+    to_local = Matrix.Rotation(math.radians(HUD_ROLL), 3, 'Z')
+    p, h = Vector((start[0], start[1], 0)), math.radians(heading)
+    pts = [(p.copy(), h)]
+    for seg in segments:
+        if seg[0] == "S":
+            n = max(1, int(seg[1] / step))
+            for _ in range(n):
+                p += Vector((math.cos(h), math.sin(h), 0)) * (seg[1] / n)
+                pts.append((p.copy(), h))
+        else:
+            turn, r = math.radians(seg[1]), seg[2]
+            n = max(2, int(abs(turn) * r / step))
+            for _ in range(n):
+                dh = turn / n
+                # move along the chord of this small arc
+                chord = 2 * r * math.sin(abs(dh) / 2)
+                hm = h + dh / 2
+                p += Vector((math.cos(hm), math.sin(hm), 0)) * chord
+                h += dh
+                pts.append((p.copy(), h))
+    frames = []
+    up = Vector((0, 0, 1))
+    for q, a in pts:
+        fwd = to_local @ Vector((math.cos(a), math.sin(a), 0))
+        lat = fwd.cross(up)
+        c = to_local @ q
+        frames.append((Vector((c.x, c.y, STRAP_TOP_Z)), lat, up))
+    return frames
+
+
+def place_ridges(side, frames, every, first):
+    """Put ridges every `every` units of strap length, starting at `first`."""
+    s, nxt, k = 0.0, first, 0
+    for (c0, l0, u0), (c1, l1, u1) in zip(frames, frames[1:]):
+        seg = (c1 - c0).length
+        while s + seg >= nxt:
+            t = (nxt - s) / seg
+            c = c0.lerp(c1, t)
+            fwd = (c1 - c0).normalized()
+            lat = l0.lerp(l1, t).normalized()
+            up = u0.lerp(u1, t).normalized()
+            ridge(f"StrapRidge{side}{k}", c, fwd, lat, up)
+            k += 1
+            nxt += every
+        s += seg
+
+
+for side, sgn in (("Top", 1), ("Bottom", -1)):
+    if MODE == "item":
+        frames = strap_frames_item(sgn)
+        sweep_strap(f"Strap{side}", frames)
+        place_ridges(side, frames, 0.60, 0.52)
+    else:
+        a = math.radians(-HUD_ROLL)
+        lug = Vector((0, sgn * 0.9))
+        start = (lug.x * math.cos(a) - lug.y * math.sin(a), lug.x * math.sin(a) + lug.y * math.cos(a))
+        if sgn > 0:   # up the right edge of the screen
+            frames = strap_frames_flat(start, 90 - HUD_ROLL, HUD_TOP_PATH)
+        else:         # along the bottom edge of the screen
+            frames = strap_frames_flat(start, 270 - HUD_ROLL, HUD_BOTTOM_PATH)
+        sweep_strap(f"Strap{side}", frames)
+        place_ridges(side, frames, 0.62, 0.62 if sgn > 0 else 0.95)
 
     # Lug block that joins the strap to the case.
     box(f"Lug{side}", (1.40, 0.36, 0.34), (0, sgn * 1.02, 0.26), "watch_red", bevel=0.05)
 
-# Stand the watch up: face toward -Y, 12 o'clock up.
-ROOT.rotation_euler = (math.radians(90), 0, 0)
+# Stand the watch up: face toward -Y, 12 o'clock up (rolled for the HUD).
+ROOT.matrix_world = Matrix.Rotation(math.radians(HUD_ROLL if MODE == "hud" else 0), 4, 'Y') @ \
+    Matrix.Rotation(math.radians(90), 4, 'X')
 
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "watch.blend"))
-print("saved", os.path.join(HERE, "watch.blend"))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, f"{BASENAME}.blend"))
+print("saved", os.path.join(HERE, f"{BASENAME}.blend"))
 
 if EXPORT:
-    bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, "watch.glb"), export_format='GLB',
+    bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, f"{BASENAME}.glb"), export_format='GLB',
                               use_visible=False, export_apply=True)
 
 # ---- preview renders ----------------------------------------------------------
@@ -491,24 +583,25 @@ if RENDER:
     tc = cam.constraints.new('TRACK_TO')
     tc.target = tgt
 
-    def shot(fname, loc, target, lens, res):
+    def shot(fname, loc, target, lens, res, ortho=0.0):
         cam.location = loc
         tgt.location = target
+        cam_d.type = 'ORTHO' if ortho else 'PERSP'
+        cam_d.ortho_scale = ortho or 1.0
         cam_d.lens = lens
         scene.render.resolution_x, scene.render.resolution_y = res
         scene.render.filepath = os.path.join(RENDER_DIR, fname)
         bpy.ops.render.render(write_still=True)
 
-    if "--hud-only" not in argv:
-      shot("front.png", (0, -12, 0), (0, 0, 0), 60, (1000, 1300))
-      shot("three_quarter.png", (-7, -8.5, 4.5), (0, 0, 0.1), 60, (1300, 1300))
-      shot("side.png", (12, -1.5, 0.5), (0, 0, 0), 60, (900, 1300))
-      shot("closeup_face.png", (0, -5.5, 0), (0, 0, -0.1), 85, (1300, 1300))
-
-    # HUD pose: tilted like the reference, filling the bottom-right corner.
-    # Roll clockwise (as seen by the camera) and turn the right side away a bit.
-    ROOT.matrix_world = (Matrix.Rotation(math.radians(20), 4, 'Y') @
-                         Matrix.Rotation(math.radians(-12), 4, 'Z') @
-                         Matrix.Rotation(math.radians(90 - 10), 4, 'X'))
-    shot("hud_pose.png", (-2.45, -11, 1.05), (-2.45, 0, 1.05), 50, (1920, 1080))
-    ROOT.matrix_world = Matrix.Rotation(math.radians(90), 4, 'X')
+    if MODE == "item":
+        shot("front.png", (0, -12, 0), (0, 0, 0), 60, (1000, 1300))
+        shot("three_quarter.png", (-7, -8.5, 4.5), (0, 0, 0.1), 60, (1300, 1300))
+        shot("side.png", (12, -1.5, 0.5), (0, 0, 0), 60, (900, 1300))
+        shot("closeup_face.png", (0, -5.5, 0), (0, 0, -0.1), 85, (1300, 1300))
+    else:
+        # A 16:9 screen whose bottom-right corner is HUD_CORNER (face centre = 0, 0).
+        w = HUD_SCREEN_W
+        h = w * 9 / 16
+        cx, cz = HUD_CORNER[0] - w / 2, HUD_CORNER[1] + h / 2
+        shot("hud_corner.png", (cx, -20, cz), (cx, 0, cz), 50, (1920, 1080), ortho=w)
+        shot("hud_angle.png", (-6, -9, 3), (0, 0, -0.3), 45, (1400, 1100))
