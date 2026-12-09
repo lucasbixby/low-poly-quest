@@ -18,6 +18,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 PackageState="*res://scripts/package/package_state.gd"
+DevMenu="*res://scripts/dev/dev_menu.gd"
 
 [display]
 

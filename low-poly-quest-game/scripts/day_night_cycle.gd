@@ -19,6 +19,12 @@ class_name DayNightCycle
 ## Hold T while playing (debug builds) to fast-forward time.
 
 signal hour_changed(hour: int)
+## Emitted when the clock passes midnight.
+signal day_changed(day: int)
+
+## Which day it is, counting from 1. Goes up each time the clock passes
+## midnight while the game runs (the watch HUD shows it).
+var day: int = 1
 
 @export_group("Time")
 ## Where the day is: 0 = midnight, 0.25 = sunrise, 0.5 = noon,
@@ -149,6 +155,7 @@ var _sun_dir := Vector3.UP
 var _ticking := false
 
 func _ready() -> void:
+	add_to_group(&"day_night_cycle")
 	_build_bodies()
 	_apply(true)
 
@@ -174,8 +181,12 @@ func _process(delta: float) -> void:
 		speed = fast_forward_multiplier
 	# _ticking stops the setter forcing a full sky update every frame.
 	_ticking = true
+	var before := time_of_day
 	time_of_day = time_of_day + delta * speed / day_length_seconds
 	_ticking = false
+	if time_of_day < before:
+		day += 1
+		day_changed.emit(day)
 	_sky_timer -= delta
 	_apply(_sky_timer <= 0.0)
 	if _sky_timer <= 0.0:
