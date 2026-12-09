@@ -42,7 +42,7 @@ RENDER_DIR = os.path.join(HERE, "renders", MODE)
 HUD_ROLL = 15.0               # clockwise roll of the face, degrees
 HUD_SCREEN_W = 10.6           # screen width in watch units for the preview
 HUD_CORNER = (0.92, -1.0)     # bottom-right screen corner relative to the face centre
-HUD_TOP_PATH = [("S", 0.25), ("A", HUD_ROLL, 1.0), ("S", 0.05), ("A", -90, 0.9), ("S", 1.5)]  # up the right edge, then curls off it
+HUD_TOP_PATH = [("S", 0.0), ("A", -75, 0.9), ("S", 1.5)]  # curls straight off the right edge
 HUD_BOTTOM_PATH = [("S", 0.0), ("A", -75, 0.45), ("S", 1.5), ("A", 90, 0.9), ("S", 1.5)]  # along the bottom edge, then curls off it
 
 # What the preview LCD shows (Godot drives this at runtime).
@@ -497,7 +497,17 @@ def strap_frames_flat(start, heading, segments, step=0.08):
     return frames
 
 
-def place_ridges(side, frames, every, first):
+def groove(name, c, fwd, lat, up):
+    """Thin dark line pressed across the band."""
+    rot = Matrix((lat, fwd, up)).transposed().to_4x4()
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=(1.10, 0.045, 0.02), verts=bm.verts)
+    bmesh.ops.transform(bm, matrix=Matrix.Translation(c + up * 0.002) @ rot, verts=bm.verts)
+    obj_from_bm(name, bm, "watch_red_dark")
+
+
+def place_ridges(side, frames, every, first, maker=None, label="StrapRidge"):
     """Put ridges every `every` units of strap length, starting at `first`."""
     s, nxt, k = 0.0, first, 0
     for (c0, l0, u0), (c1, l1, u1) in zip(frames, frames[1:]):
@@ -508,7 +518,7 @@ def place_ridges(side, frames, every, first):
             fwd = (c1 - c0).normalized()
             lat = l0.lerp(l1, t).normalized()
             up = u0.lerp(u1, t).normalized()
-            ridge(f"StrapRidge{side}{k}", c, fwd, lat, up)
+            (maker or ridge)(f"{label}{side}{k}", c, fwd, lat, up)
             k += 1
             nxt += every
         s += seg
@@ -528,7 +538,11 @@ for side, sgn in (("Top", 1), ("Bottom", -1)):
         else:         # along the bottom edge of the screen
             frames = strap_frames_flat(start, 270 - HUD_ROLL, HUD_BOTTOM_PATH)
         sweep_strap(f"Strap{side}", frames)
-        place_ridges(side, frames, 0.62, 0.62 if sgn > 0 else 0.95)
+        if sgn > 0:
+            place_ridges(side, frames, 0.40, 0.42)   # tighter ridges on the upper band
+            place_ridges(side, frames, 0.40, 0.62, groove, "StrapGroove")  # lines between them
+        else:
+            place_ridges(side, frames, 0.62, 0.95)
 
     # Lug block that joins the strap to the case.
     box(f"Lug{side}", (1.40, 0.36, 0.34), (0, sgn * 1.02, 0.26), "watch_red", bevel=0.05)
