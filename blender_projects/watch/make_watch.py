@@ -8,7 +8,7 @@
 Run headless (from anywhere):
   /Applications/Blender.app/Contents/MacOS/Blender -b --python make_watch.py [-- --hud]
 Optional `--render` also renders preview images into renders/item or renders/hud.
-Optional `--export` also exports watch.glb / watch_hud.glb next to this script.
+Optional `--export` also exports watch.glb / watch_hud.glb into low-poly-quest-game/assets/ui/watch/.
 
 Conventions (Blender, Z up, 1 unit ~ 2.5 cm, case is ~2.2 units across):
   * Everything is parented under the root empty ("Watch" / "WatchHUD"). Its origin is the
@@ -573,8 +573,17 @@ bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, f"{BASENAME}.blend"))
 print("saved", os.path.join(HERE, f"{BASENAME}.blend"))
 
 if EXPORT:
-    bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, f"{BASENAME}.glb"), export_format='GLB',
+    # Exported into the Godot project; every LCD segment is exported visible
+    # and the game switches them on and off.
+    hidden = [o for o in bpy.data.objects if o.hide_render or o.hide_viewport]
+    for o in hidden:
+        o.hide_render = o.hide_viewport = False
+    out_dir = os.path.normpath(os.path.join(HERE, "..", "..", "low-poly-quest-game", "assets", "ui", "watch"))
+    os.makedirs(out_dir, exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(out_dir, f"{BASENAME}.glb"), export_format='GLB',
                               use_visible=False, export_apply=True)
+    for o in hidden:
+        o.hide_render = o.hide_viewport = True
 
 # ---- preview renders ----------------------------------------------------------
 if RENDER:
