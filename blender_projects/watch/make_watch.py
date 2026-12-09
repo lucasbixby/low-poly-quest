@@ -41,9 +41,9 @@ RENDER_DIR = os.path.join(HERE, "renders", MODE)
 # HUD version only: how the watch sits in the bottom-right corner of the screen.
 HUD_ROLL = 15.0               # clockwise roll of the face, degrees
 HUD_SCREEN_W = 10.6           # screen width in watch units for the preview
-HUD_CORNER = (1.15, -1.18)    # bottom-right screen corner relative to the face centre
-HUD_TOP_PATH = [("S", 0.25), ("A", HUD_ROLL, 1.0), ("S", 2.8), ("A", -35, 1.6), ("S", 4.0)]  # up the right edge, then off it
-HUD_BOTTOM_PATH = [("S", 0.1), ("A", -75, 0.6), ("S", 2.4), ("A", 35, 1.6), ("S", 4.0)]  # along the bottom edge, then off it
+HUD_CORNER = (0.92, -1.0)     # bottom-right screen corner relative to the face centre
+HUD_TOP_PATH = [("S", 0.25), ("A", HUD_ROLL, 1.0), ("S", 0.05), ("A", -90, 0.9), ("S", 1.5)]  # up the right edge, then curls off it
+HUD_BOTTOM_PATH = [("S", 0.0), ("A", -75, 0.45), ("S", 1.5), ("A", 90, 0.9), ("S", 1.5)]  # along the bottom edge, then curls off it
 
 # What the preview LCD shows (Godot drives this at runtime).
 PREVIEW_TIME = "1025"
@@ -532,6 +532,17 @@ for side, sgn in (("Top", 1), ("Bottom", -1)):
 
     # Lug block that joins the strap to the case.
     box(f"Lug{side}", (1.40, 0.36, 0.34), (0, sgn * 1.02, 0.26), "watch_red", bevel=0.05)
+
+if MODE == "hud":
+    # Corner bumper: a chunky resin guard that fills the gap between the case
+    # and the bottom-right screen corner, so no street shows through there.
+    to_local = Matrix.Rotation(math.radians(HUD_ROLL), 3, 'Z')
+    pts = [(0.92 * math.cos(math.radians(d)), 0.92 * math.sin(math.radians(d)))
+           for d in range(15, -91, -15)]
+    pts += [(0.0, -1.6), (1.6, -1.6), (1.6, 0.25)]
+    pts = [tuple((to_local @ Vector((x, y, 0)))[:2]) for x, y in reversed(pts)]
+    loft("CornerGuard", [[(x, y, 0.0) for x, y in pts], [(x, y, 0.36) for x, y in pts],
+                         [(x * 1.0, y * 1.0, 0.40) for x, y in pts]], "watch_red")
 
 # Stand the watch up: face toward -Y, 12 o'clock up (rolled for the HUD).
 ROOT.matrix_world = Matrix.Rotation(math.radians(HUD_ROLL if MODE == "hud" else 0), 4, 'Y') @ \
