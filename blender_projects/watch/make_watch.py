@@ -42,13 +42,13 @@ RENDER_DIR = os.path.join(HERE, "renders", MODE)
 HUD_ROLL = 15.0               # clockwise roll of the face, degrees
 HUD_SCREEN_W = 10.6           # screen width in watch units for the preview
 HUD_CORNER = (0.92, -1.0)     # bottom-right screen corner relative to the face centre
-# Upper band: a straight run from under the case, angled off the right edge.
+# Upper band: comes out from under the case right of the top lug and curves off the right edge.
 # (Screen space, relative to the face centre; it sits a little lower so it
 # tucks under the dial and bezel.)
-HUD_TOP_START = (0.15, 0.52)
-HUD_TOP_HEADING = 35.0
-HUD_TOP_PATH = [("S", 2.6)]
-HUD_BOTTOM_PATH = [("S", 0.0), ("A", -75, 0.45), ("S", 1.95), ("A", 90, 0.9), ("S", 1.5)]  # along the bottom edge, then curls off it
+HUD_TOP_START = (0.65, 0.65)
+HUD_TOP_HEADING = 80.0
+HUD_TOP_PATH = [("A", -60, 0.7), ("S", 2.0)]
+HUD_BOTTOM_PATH = [("S", 0.0), ("A", -75, 0.45), ("S", 1.6), ("A", 90, 0.9), ("S", 1.5)]  # along the bottom edge, then curls off it
 
 # What the preview LCD shows (Godot drives this at runtime).
 PREVIEW_TIME = "1025"
@@ -544,13 +544,15 @@ for side, sgn in (("Top", 1), ("Bottom", -1)):
             frames = strap_frames_flat(start, 270 - HUD_ROLL, HUD_BOTTOM_PATH)
         sweep_strap(f"Strap{side}", frames)
         if sgn > 0:
-            place_ridges(side, frames, 0.40, 0.55)   # tighter ridges on the upper band
-            place_ridges(side, frames, 0.40, 0.75, groove, "StrapGroove")  # lines between them
+            place_ridges(side, frames, 0.40, 0.45)   # tighter ridges on the upper band
+            place_ridges(side, frames, 0.40, 0.65, groove, "StrapGroove")  # lines between them
         else:
             place_ridges(side, frames, 0.62, 0.95)
 
     # Lug block that joins the strap to the case.
-    box(f"Lug{side}", (1.40, 0.36, 0.34), (0, sgn * 1.02, 0.26), "watch_red", bevel=0.05)
+    # (The HUD's upper band comes out from under the case instead, so no top lug block.)
+    if not (MODE == "hud" and sgn > 0):
+        box(f"Lug{side}", (1.40, 0.36, 0.34), (0, sgn * 1.02, 0.26), "watch_red", bevel=0.05)
 
 if MODE == "hud":
     # Corner bumper: a chunky resin guard that fills the gap between the case
