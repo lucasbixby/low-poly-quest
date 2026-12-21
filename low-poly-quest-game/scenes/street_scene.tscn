@@ -29,11 +29,16 @@
 [ext_resource type="Script" uid="uid://byusxh3ip3kkd" path="res://scripts/cloud_barrier.gd" id="18_cloudbarrier"]
 [ext_resource type="PackedScene" path="res://scenes/props/trees/tree_ash.tscn" id="19_5kn1u"]
 [ext_resource type="PackedScene" path="res://scenes/props/trees/tree_fir.tscn" id="20_6pngf"]
+[ext_resource type="PackedScene" path="res://scenes/props/bushes/bush_hedge.tscn" id="21_15g77"]
 [ext_resource type="PackedScene" path="res://scenes/props/trees/tree_oak.tscn" id="21_af14p"]
 [ext_resource type="PackedScene" uid="uid://bgjx7wfo18h74" path="res://assets/objects/signs/sign_bikeshop.glb" id="22_5kn1u"]
+[ext_resource type="PackedScene" path="res://scenes/props/bushes/bush_tall.tscn" id="22_8atsx"]
 [ext_resource type="PackedScene" path="res://scenes/props/trees/tree_norfolk.tscn" id="22_os2i4"]
-[ext_resource type="Script" path="res://scripts/door_paths.gd" id="23_doorpaths"]
+[ext_resource type="PackedScene" path="res://scenes/props/bushes/bush_flowering.tscn" id="23_553ri"]
+[ext_resource type="Script" uid="uid://jltinfq3apbq" path="res://scripts/door_paths.gd" id="23_doorpaths"]
+[ext_resource type="PackedScene" path="res://scenes/props/bushes/bush_shrub.tscn" id="24_6uq48"]
 [ext_resource type="Texture2D" uid="uid://cgva04dgyfs60" path="res://assets/world/videogame_cylinder_road_asphalt_02_diff_2k.jpg" id="24_sidewalktex"]
+[ext_resource type="PackedScene" path="res://scenes/props/bushes/bush_round.tscn" id="25_8ffcc"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_lpsky"]
 shader = ExtResource("15_lpsky")
@@ -155,15 +160,15 @@ transform = Transform3D(0.99999994, 0, 0, 2.2737368e-13, 1.0000001, 0, 0, 0, 0.9
 visible = false
 mesh = SubResource("CylinderMesh_a1vod")
 
-[node name="LawnLeft" type="CollisionShape3D" parent="CylinderTrack"]
+[node name="LawnLeft" type="CollisionShape3D" parent="CylinderTrack" unique_id=245432559]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, -29.2, 0, 0)
 shape = SubResource("CylinderShape3D_lawn")
 
-[node name="LawnRight" type="CollisionShape3D" parent="CylinderTrack"]
+[node name="LawnRight" type="CollisionShape3D" parent="CylinderTrack" unique_id=2048911186]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 29.2, 0, 0)
 shape = SubResource("CylinderShape3D_lawn")
 
-[node name="DoorPaths" type="Node3D" parent="CylinderTrack"]
+[node name="DoorPaths" type="Node3D" parent="CylinderTrack" unique_id=526788646]
 script = ExtResource("23_doorpaths")
 house_roots = Array[NodePath]([NodePath("../left_side_houses"), NodePath("../right_side_houses")])
 grass_roots = Array[NodePath]([NodePath("../grass_strips")])
@@ -261,6 +266,679 @@ transform = Transform3D(0.17467718, 0.016327692, 3.3284486e-11, -0.016327692, 0.
 
 [node name="grass_strips" parent="CylinderTrack" unique_id=2112181144 instance=ExtResource("5_grass")]
 
+[node name="BushHedge" parent="CylinderTrack/grass_strips" unique_id=661612493 instance=ExtResource("21_15g77")]
+transform = Transform3D(1, 0, 0, 0, 0.98309195, -0.18311265, 0, 0.18311265, 0.98309195, -28.824389, 40.489822, 5.671706)
+
+[node name="BushHedge2" parent="CylinderTrack/grass_strips" unique_id=307996518 instance=ExtResource("21_15g77")]
+transform = Transform3D(1, 0, 0, 0, 0.98869795, 0.14992097, 0, -0.14992097, 0.98869795, -28.654255, 40.648262, -3.7474136)
+
+[node name="BushTall" parent="CylinderTrack/grass_strips" unique_id=1036914004 instance=ExtResource("22_8atsx")]
+transform = Transform3D(1, 0, 0, 0, 1.7213749, -0.40961027, 0, 0.926492, 0.76103497, -29.607668, 36.394146, 18.471298)
+size = 1.5
+
+[node name="BushTall2" parent="CylinderTrack/grass_strips" unique_id=368122267 instance=ExtResource("22_8atsx")]
+transform = Transform3D(1, 0, 0, 0, 0.98430586, -0.17647068, 0, 0.17647068, 0.98430586, -29.248568, 40.072445, 8.8353615)
+size = 1.5
+
+[node name="BushFlowering" parent="CylinderTrack/grass_strips" unique_id=1907330840 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.98962194, -0.0067302957, 0.14353782, 0.082420364, 0.84483904, -0.52863413, -0.11770848, 0.53497845, 0.83662593, -30.201967, 35.123104, 21.005905)
+
+[node name="BushFlowering2" parent="CylinderTrack/grass_strips" unique_id=580252155 instance=ExtResource("23_553ri")]
+transform = Transform3D(1, 0, 0, 0, 0.65550613, -0.7551901, 0, 0.7551901, 0.65550613, -29.995485, 29.673853, 28.09697)
+
+[node name="BushFlowering3" parent="CylinderTrack/grass_strips" unique_id=798884719 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.40931773, 0.055370837, -0.9107104, -0.5233265, 0.83189034, -0.18463, 0.7473877, 0.55217123, 0.36948445, -27.816805, 34.91831, 20.858038)
+
+[node name="BushFlowering4" parent="CylinderTrack/grass_strips" unique_id=1768123550 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.7877624, 0.141154, 0.5995882, 0.35331115, 0.6938133, -0.62753046, -0.5045806, 0.70618606, 0.49668878, -27.610323, 29.567926, 28.024004)
+
+[node name="BushShrub" parent="CylinderTrack/grass_strips" unique_id=287632880 instance=ExtResource("24_6uq48")]
+transform = Transform3D(1, 0, 0, 0, 0.67380416, -0.73891026, 0, 0.73891026, 0.67380416, -27.337755, 26.17426, 30.823997)
+
+[node name="BushRound" parent="CylinderTrack/grass_strips" unique_id=498824328 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(1, 0, 0, 0, 0.70946896, -0.7047368, 0, 0.7047368, 0.70946896, -29.810163, 27.141708, 30.79245)
+size = 1.25
+
+[node name="BushRound2" parent="CylinderTrack/grass_strips" unique_id=52350321 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(1, 0, 0, 0, 0.40543395, -0.91412497, 0, 0.91412497, 0.40543395, -29.948244, 18.27624, 36.579334)
+size = 1.25
+
+[node name="BushShrub2" parent="CylinderTrack/grass_strips" unique_id=1136121378 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.8680158, -0.10649255, -0.4849826, -0.4116475, 0.3918441, -0.82280356, 0.27765974, 0.9138482, 0.29628944, -26.597448, 18.295334, 36.289494)
+
+[node name="BushShrub3" parent="CylinderTrack/grass_strips" unique_id=1348308256 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.79442686, -0.2580588, -0.5498113, -0.5034421, 0.22660145, -0.83378625, 0.33975336, 0.93918, 0.050100774, -28.068254, 16.842724, 36.950657)
+size = 0.7
+
+[node name="BushHedge3" parent="CylinderTrack/grass_strips" unique_id=1769751338 instance=ExtResource("21_15g77")]
+transform = Transform3D(-0.008557901, 0.9999634, 0, -0.11122419, -0.00095188036, -0.9937949, -0.9937585, -0.008504797, 0.11122833, -31.826351, 6.420423, 42.54814)
+
+[node name="BushHedge4" parent="CylinderTrack/grass_strips" unique_id=394766219 instance=ExtResource("21_15g77")]
+transform = Transform3D(-0.00064889976, 0.9999997, 0, -0.32264686, -0.00020933402, -0.9465197, -0.9465194, -0.0006141964, 0.32264686, -31.688072, 14.949002, 40.163963)
+
+[node name="BushFlowering5" parent="CylinderTrack/grass_strips" unique_id=2067915925 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.11679044, -0.09266885, -0.9888238, -0.9859127, -0.13085121, -0.10418376, -0.11973419, 0.9870617, -0.10664557, -29.23774, -8.361145, 40.347847)
+size = 2.0
+
+[node name="BushRound3" parent="CylinderTrack/grass_strips" unique_id=529900375 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(1, 0, 0, 0, -0.38026384, -0.9248782, 0, 0.9248782, -0.38026384, -27.132841, -9.025217, 39.68538)
+
+[node name="BushHedge5" parent="CylinderTrack/grass_strips" unique_id=1748657822 instance=ExtResource("21_15g77")]
+transform = Transform3D(1, 0, 0, 0, -0.5225414, -0.852614, 0, 0.852614, -0.5225414, -28.586866, -21.239067, 34.42358)
+
+[node name="BushHedge6" parent="CylinderTrack/grass_strips" unique_id=1269655580 instance=ExtResource("21_15g77")]
+transform = Transform3D(1, 0, 0, 0, -0.7529664, -0.65805894, 0, 0.65805894, -0.7529664, -28.55926, -28.532154, 28.575378)
+
+[node name="BushFlowering6" parent="CylinderTrack/grass_strips" unique_id=1067577398 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.48624793, 0.15704352, -0.8595931, -0.7392797, -0.45051944, -0.5004977, -0.46586326, 0.87884575, -0.10296501, -30.140373, -19.365305, 36.0609)
+size = 1.25
+
+[node name="BushFlowering7" parent="CylinderTrack/grass_strips" unique_id=1052941935 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9995975, 0.02837078, 0, 0.003801293, -0.1339323, -0.9909832, -0.02811497, 0.9905843, -0.1339862, -29.85696, -5.454472, 40.34214)
+size = 0.9
+turn = -143.0
+
+[node name="BushRound4" parent="CylinderTrack/grass_strips" unique_id=1186565775 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9997266, -0.02338237, 0, -0.003132915, -0.1339496, -0.9909832, 0.02317154, 0.9907123, -0.1339862, -27.0475, -5.447177, 40.28819)
+size = 0.9
+turn = -61.0
+
+[node name="BushFlowering8" parent="CylinderTrack/grass_strips" unique_id=66628380 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9995206, -0.03096125, 0, 0.002032962, 0.06563003, -0.997842, 0.03089444, 0.9973636, 0.06566151, -28.67124, 2.669321, 40.56502)
+size = 1.2
+turn = -159.0
+
+[node name="BushShrub4" parent="CylinderTrack/grass_strips" unique_id=126778451 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.998985, 0.04504519, 0, -0.001622817, 0.03598986, -0.9993508, -0.04501595, 0.9983364, 0.03602642, -26.7475, 1.46466, 40.62876)
+size = 0.85
+turn = 159.0
+
+[node name="BushShrub5" parent="CylinderTrack/grass_strips" unique_id=561889795 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9992719, 0.03815442, 0, 0.005112165, -0.1338886, -0.9909832, -0.03781039, 0.9902616, -0.1339862, -28.27124, -5.456332, 40.3559)
+size = 0.65
+turn = -164.0
+
+[node name="BushFlowering9" parent="CylinderTrack/grass_strips" unique_id=307916032 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.999974, 0.007213739, 0, 0.006378675, -0.8842168, -0.4670332, -0.003369055, 0.467021, -0.8842398, -29.74222, -35.92903, 18.97681)
+size = 1.1
+turn = 89.0
+
+[node name="BushRound5" parent="CylinderTrack/grass_strips" unique_id=1159473009 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.999942, 0.0107742, 0, 0.009584032, -0.8894835, -0.4568667, -0.004922374, 0.4568402, -0.8895352, -27.16154, -36.17343, 18.57873)
+size = 0.85
+turn = -100.0
+
+[node name="BushFlowering10" parent="CylinderTrack/grass_strips" unique_id=369306891 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9999932, -0.003685771, 0, -0.00278534, -0.7556955, -0.6549172, 0.002413875, 0.6549127, -0.7557007, -28.50591, -30.73117, 26.63273)
+size = 1.3
+turn = 1.0
+
+[node name="BushShrub6" parent="CylinderTrack/grass_strips" unique_id=1851951340 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9988298, 0.04836284, 0, 0.0378614, -0.7819452, -0.6221963, -0.03009118, 0.6214682, -0.7828613, -26.86154, -31.85227, 25.31529)
+size = 0.8
+turn = -93.0
+
+[node name="BushShrub7" parent="CylinderTrack/grass_strips" unique_id=786260471 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9997119, -0.02400323, 0, -0.02073469, -0.8635801, -0.5037851, 0.01209247, 0.5036399, -0.863829, -28.10591, -35.11844, 20.48107)
+size = 0.6
+turn = -171.0
+
+[node name="BushShrub8" parent="CylinderTrack/grass_strips" unique_id=1217008519 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.999978, 0.006639594, 0, 0.006479153, -0.9758142, -0.2185054, -0.001450787, 0.2185006, -0.9758357, -28.52881, -39.74382, 8.899285)
+size = 0.85
+turn = 158.0
+
+[node name="BushRound6" parent="CylinderTrack/grass_strips" unique_id=1502583966 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9998104, -0.01947171, 0, -0.01917781, -0.9847193, -0.1730899, 0.003370357, 0.1730571, -0.984906, -29.84647, -40.10787, 7.048659)
+size = 0.8
+turn = 135.0
+
+[node name="BushShrub9" parent="CylinderTrack/grass_strips" unique_id=104254596 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9999814, 0.006099138, 0, 0.005619575, -0.9213548, -0.388682, -0.002370625, 0.3886748, -0.921372, -27.3759, -37.52521, 15.83006)
+size = 0.8
+turn = -22.0
+
+[node name="BushTall3" parent="CylinderTrack/grass_strips" unique_id=149994386 instance=ExtResource("22_8atsx")]
+transform = Transform3D(0.9988348, 0.04825938, 0, 0.0479948, -0.9933589, 0.1045687, 0.005046422, -0.1044469, -0.9945177, -30.00958, -40.4264, -4.250641)
+size = 1.4
+turn = 117.0
+
+[node name="BushTall4" parent="CylinderTrack/grass_strips" unique_id=1486333854 instance=ExtResource("22_8atsx")]
+transform = Transform3D(0.9996595, 0.02609493, 0, 0.02599099, -0.9956773, -0.08916889, -0.002326856, 0.08913853, -0.9960165, -30.00958, -40.48956, 3.624849)
+size = 1.35
+turn = -55.0
+
+[node name="BushFlowering11" parent="CylinderTrack/grass_strips" unique_id=947046814 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9986359, -0.0522144, 0, -0.0518829, -0.9922957, 0.1125055, -0.005874406, -0.112352, -0.9936511, -27.14217, -40.44237, -4.579061)
+size = 0.95
+turn = 177.0
+
+[node name="BushFlowering12" parent="CylinderTrack/grass_strips" unique_id=12581254 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.999974, -0.007206246, 0, -0.00717049, -0.9950123, -0.09949379, 0.0007169767, 0.0994912, -0.9950382, -27.14217, -40.52196, 4.051788)
+size = 1.0
+
+[node name="BushTall5" parent="CylinderTrack/grass_strips" unique_id=1327493222 instance=ExtResource("22_8atsx")]
+transform = Transform3D(0.9999866, -0.005167498, 0, -0.005049904, -0.9772306, 0.21212, -0.00109613, -0.2121172, -0.9772436, -30.0635, -39.78198, -8.635057)
+size = 1.15
+turn = -133.0
+
+[node name="BushFlowering13" parent="CylinderTrack/grass_strips" unique_id=532141974 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.999961, 0.008832895, 0, 0.008679727, -0.9826211, 0.1854197, 0.001637793, -0.1854125, -0.9826594, -27.13063, -40.01433, -7.550374)
+size = 0.9
+turn = -132.0
+
+[node name="BushRound7" parent="CylinderTrack/grass_strips" unique_id=1721002674 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9991243, -0.04184052, 0, -0.03782791, -0.9033058, 0.4273262, -0.01787955, -0.426952, -0.9040975, -28.97232, -36.782, -17.3852)
+size = 1.15
+turn = 79.0
+
+[node name="BushShrub10" parent="CylinderTrack/grass_strips" unique_id=457166719 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9988914, -0.04707411, 0, -0.04337783, -0.9204582, 0.3884265, -0.01828483, -0.3879959, -0.9214797, -26.83063, -37.4428, -15.78307)
+size = 0.6
+turn = -134.0
+
+[node name="BushRound8" parent="CylinderTrack/grass_strips" unique_id=1730887953 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9997893, 0.02052758, 0, 0.01774694, -0.8643589, 0.5025622, 0.01031639, -0.5024563, -0.864541, -30.66507, -35.17876, -20.4496)
+size = 1.25
+turn = -127.0
+
+[node name="BushShrub11" parent="CylinderTrack/grass_strips" unique_id=834240748 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9992154, 0.03960634, 0, 0.03380226, -0.8527861, 0.5211653, 0.02064145, -0.5207563, -0.8534558, -26.96515, -34.73909, -21.21353)
+size = 0.85
+turn = 146.0
+
+[node name="BushRound9" parent="CylinderTrack/grass_strips" unique_id=1300798600 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.999634, 0.0270516, 0, 0.02003819, -0.7404684, 0.6717924, 0.01817306, -0.6715466, -0.7407395, -28.82916, -30.10274, -27.30081)
+size = 0.9
+turn = -137.0
+
+[node name="BushShrub12" parent="CylinderTrack/grass_strips" unique_id=1791389996 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9994546, -0.03302206, 0, -0.02338001, -0.7076257, 0.7062006, -0.0233202, -0.7058154, -0.7080118, -30.66507, -28.81352, -28.7398)
+size = 0.6
+turn = -62.0
+
+[node name="BushShrub13" parent="CylinderTrack/grass_strips" unique_id=1780278220 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9999061, 0.01370674, 0, 0.01055445, -0.7699468, 0.6380208, 0.008745187, -0.6379609, -0.7700191, -30.36507, -31.29796, -25.9328)
+size = 0.6
+turn = -70.0
+
+[node name="BushHedge7" parent="CylinderTrack/grass_strips" unique_id=1828553867 instance=ExtResource("21_15g77")]
+transform = Transform3D(0.9999743, 0.007172324, 0, 0.003592611, -0.5008862, 0.8655057, 0.006207687, -0.8654834, -0.5008991, -29.2981, -20.38875, -35.22981)
+size = 1.0
+
+[node name="BushHedge8" parent="CylinderTrack/grass_strips" unique_id=219812938 instance=ExtResource("21_15g77")]
+transform = Transform3D(0.9998499, 0.01732594, 0, 0.01156223, -0.6672364, 0.7447563, 0.0129036, -0.7446445, -0.6673365, -29.2981, -27.155, -30.30533)
+size = 0.95
+turn = 180.0
+
+[node name="BushRound10" parent="CylinderTrack/grass_strips" unique_id=1288503123 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9996039, 0.02814184, 0, 0.01979273, -0.703042, 0.7108728, 0.02000527, -0.7105913, -0.7033206, -30.45423, -28.58382, -28.89075)
+size = 0.75
+turn = -132.0
+
+[node name="BushShrub14" parent="CylinderTrack/grass_strips" unique_id=338395033 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9999949, 0.00318164, 0, 0.0007244462, -0.2276947, 0.9737323, 0.003098065, -0.9737274, -0.2276959, -28.62309, -9.256706, -39.58593)
+size = 0.95
+turn = 150.0
+
+[node name="BushRound11" parent="CylinderTrack/grass_strips" unique_id=717135488 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9996948, 0.02470359, 0, 0.004719395, -0.1909826, 0.9815821, 0.0242486, -0.9812825, -0.1910409, -29.65869, -7.775322, -39.95018)
+size = 0.8
+turn = -10.0
+
+[node name="BushShrub15" parent="CylinderTrack/grass_strips" unique_id=282189567 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.999284, -0.03783621, 0, -0.01527262, -0.4033619, 0.9149131, -0.03461684, -0.9142579, -0.4036509, -27.2063, -16.42323, -37.22481)
+size = 0.65
+turn = 89.0
+
+[node name="BushRound12" parent="CylinderTrack/grass_strips" unique_id=551208672 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9999883, -0.00484593, 0, 0.0004567554, 0.09425436, 0.995548, -0.004824356, -0.9955364, 0.09425546, -29.21305, 3.837378, -40.53127)
+size = 1.2
+turn = -88.0
+
+[node name="BushShrub16" parent="CylinderTrack/grass_strips" unique_id=1108628625 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9995008, -0.0315921, 0, 0.00450582, 0.1425537, 0.9897768, -0.03126913, -0.9892828, 0.1426249, -30.77252, 5.806922, -40.29841)
+size = 0.85
+turn = 45.0
+
+[node name="BushShrub17" parent="CylinderTrack/grass_strips" unique_id=661193902 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9999961, 0.002797755, 0, 0.0002754655, -0.09845909, 0.9951411, 0.002784161, -0.9951372, -0.09845947, -26.81194, -4.006572, -40.49488)
+size = 0.85
+turn = 129.0
+
+[node name="BushShrub18" parent="CylinderTrack/grass_strips" unique_id=2016969194 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9997572, -0.02203647, 0, -0.00279254, -0.1266928, 0.9919381, -0.02185881, -0.9916972, -0.1267236, -30.77252, -5.155134, -40.35219)
+size = 0.75
+turn = 141.0
+
+[node name="BushTall6" parent="CylinderTrack/grass_strips" unique_id=991987905 instance=ExtResource("22_8atsx")]
+transform = Transform3D(0.9997555, -0.02211059, 0, 0.009069183, 0.4100735, 0.9120074, -0.02016502, -0.9117844, 0.4101738, -30.18272, 16.69524, -37.12131)
+size = 1.1
+turn = -17.0
+
+[node name="BushShrub19" parent="CylinderTrack/grass_strips" unique_id=150746160 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9988452, -0.04804382, 0, 0.01804375, 0.3751348, 0.9267947, -0.04452676, -0.9257244, 0.3755685, -26.8017, 15.27781, -37.70124)
+size = 0.95
+turn = 36.0
+
+[node name="BushShrub20" parent="CylinderTrack/grass_strips" unique_id=1822051900 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.999352, 0.03599434, 0, -0.007489402, 0.2079368, 0.9781136, 0.03520655, -0.9774798, 0.2080717, -28.91899, 8.45607, -39.75071)
+turn = 131.0
+
+[node name="BushShrub21" parent="CylinderTrack/grass_strips" unique_id=52480978 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.999988, -0.004902884, 0, 0.0008425635, 0.1718485, 0.985123, -0.004829944, -0.9851112, 0.1718506, -30.18272, 6.989678, -40.0679)
+size = 0.75
+turn = -145.0
+
+[node name="BushShrub22" parent="CylinderTrack/grass_strips" unique_id=1343595668 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9996795, -0.02531444, 0, 0.00450834, 0.1780365, 0.9840136, -0.02490975, -0.9836982, 0.1780936, -26.8017, 7.247901, -40.04655)
+size = 0.65
+turn = 22.0
+
+[node name="BushFlowering14" parent="CylinderTrack/grass_strips" unique_id=68882740 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9997354, 0.02300416, 0, -0.01179607, 0.5126442, 0.8585201, 0.01974953, -0.8582929, 0.5127799, -30.02714, 20.85294, -34.91297)
+size = 1.0
+turn = 57.0
+
+[node name="BushRound13" parent="CylinderTrack/grass_strips" unique_id=1450483144 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9991184, -0.04198177, 0, 0.02061536, 0.4906221, 0.8711286, -0.03657152, -0.8703606, 0.491055, -27.08023, 19.96429, -35.41652)
+size = 0.9
+turn = 171.0
+
+[node name="BushFlowering15" parent="CylinderTrack/grass_strips" unique_id=167904160 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9995312, -0.03061596, 0, 0.02056011, 0.671234, 0.7409603, -0.02268521, -0.740613, 0.6715488, -28.40821, 27.34756, -30.17421)
+size = 1.2
+turn = -72.0
+
+[node name="BushShrub23" parent="CylinderTrack/grass_strips" unique_id=268509889 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9992063, -0.03983377, 0, 0.0264865, 0.664398, 0.7469094, -0.02975222, -0.7463166, 0.6649258, -26.78023, 27.03983, -30.37377)
+size = 0.75
+turn = -39.0
+
+[node name="BushShrub24" parent="CylinderTrack/grass_strips" unique_id=1342806225 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9993042, 0.0372964, 0, -0.01940168, 0.5198407, 0.8540429, 0.03185273, -0.8534487, 0.5202026, -28.00821, 21.1742, -34.76275)
+size = 0.7
+turn = -22.0
+
+[node name="BushRound14" parent="CylinderTrack/grass_strips" unique_id=38262315 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9999788, 0.006512207, 0, -0.005732222, 0.8802085, 0.4745525, 0.003090384, -0.4745424, 0.8802272, -30.68223, 35.81613, -19.30937)
+size = 1.15
+turn = -157.0
+
+[node name="BushFlowering16" parent="CylinderTrack/grass_strips" unique_id=1514262383 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9996685, 0.0257481, 0, -0.02264666, 0.8792553, 0.4758121, 0.01225126, -0.4756544, 0.8795469, -27.38904, 35.80359, -19.36882)
+size = 0.85
+turn = -139.0
+
+[node name="BushRound15" parent="CylinderTrack/grass_strips" unique_id=1427100583 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9995275, 0.03073678, 0, -0.0235396, 0.7654828, 0.6430256, 0.01976454, -0.6427218, 0.7658447, -29.13454, 31.1307, -26.13825)
+size = 0.9
+turn = -90.0
+
+[node name="BushFlowering17" parent="CylinderTrack/grass_strips" unique_id=1699438651 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9992124, -0.03968063, 0, 0.02919507, 0.7351718, 0.6772519, -0.02687378, -0.6767185, 0.7357513, -30.68223, 29.94875, -27.56753)
+size = 0.85
+turn = -101.0
+
+[node name="BushHedge9" parent="CylinderTrack/grass_strips" unique_id=1085917886 instance=ExtResource("21_15g77")]
+transform = Transform3D(0.9999561, 0.009366762, 0, -0.009213171, 0.9835594, 0.1803497, 0.001689293, -0.1803418, 0.9836026, -28.99089, 40.01727, -7.337418)
+size = 0.85
+
+[node name="BushHedge10" parent="CylinderTrack/grass_strips" unique_id=1071302946 instance=ExtResource("21_15g77")]
+transform = Transform3D(0.9998858, -0.01511399, 0, 0.01398025, 0.9248814, 0.3799987, -0.005743296, -0.3799553, 0.924987, -28.99089, 37.63737, -15.462)
+size = 0.85
+
+[node name="BushShrub25" parent="CylinderTrack/grass_strips" unique_id=443243579 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9993018, -0.03736142, 0, 0.03410101, 0.9120961, 0.4085558, -0.01526422, -0.4082705, 0.9127334, -27.1579, 37.117, -16.61423)
+size = 0.65
+turn = 156.0
+
+[node name="BushRound16" parent="CylinderTrack/grass_strips" unique_id=1449324070 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9996212, -0.02752323, 0, -0.02739938, -0.9951229, -0.09476167, 0.002608148, 0.09472577, -0.9955, 29.28253, -40.47559, 3.852873)
+size = 1.2
+turn = 16.0
+
+[node name="BushShrub26" parent="CylinderTrack/grass_strips" unique_id=2071235991 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9992272, 0.03930557, 0, 0.0391323, -0.9948224, -0.09379275, -0.003686577, 0.09372027, -0.9955917, 26.91605, -40.50019, 3.815443)
+size = 0.75
+turn = -169.0
+
+[node name="BushRound17" parent="CylinderTrack/grass_strips" unique_id=1555461112 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9996496, 0.02646938, 0, 0.02629587, -0.9930968, 0.1143122, 0.003025772, -0.1142721, -0.9934449, 28.57268, -40.42001, -4.650988)
+size = 0.9
+turn = 134.0
+
+[node name="BushShrub27" parent="CylinderTrack/grass_strips" unique_id=1188801164 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9990471, -0.04364484, 0, -0.04307692, -0.9860472, 0.1607957, -0.007017903, -0.1606425, -0.9869877, 29.28253, -40.18803, -6.547257)
+size = 0.75
+turn = 162.0
+
+[node name="BushShrub28" parent="CylinderTrack/grass_strips" unique_id=626862866 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9999084, -0.0135339, 0, -0.01349349, -0.9969224, 0.07722456, -0.00104515, -0.07721749, -0.9970137, 28.98253, -40.59558, -3.144366)
+size = 0.65
+turn = -148.0
+
+[node name="BushFlowering18" parent="CylinderTrack/grass_strips" unique_id=628005121 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9999999, -0.0004572341, 0, -0.0004524384, -0.9895114, -0.144454, 6.604927e-05, 0.1444539, -0.9895115, 28.57268, -40.25087, 5.876028)
+size = 0.85
+turn = -75.0
+
+[node name="BushHedge11" parent="CylinderTrack/grass_strips" unique_id=920828571 instance=ExtResource("21_15g77")]
+transform = Transform3D(-0.008523518, 0.9999637, 0, -0.9080075, -0.007739699, -0.4188825, -0.4188673, -0.003570352, 0.9080405, 29.01647, -39.10959, -18.0414)
+
+[node name="BushHedge12" parent="CylinderTrack/grass_strips" unique_id=1415359228 instance=ExtResource("21_15g77")]
+transform = Transform3D(-0.01198964, 0.9999281, 0, -0.9723519, -0.01165899, -0.233229, -0.2332122, -0.002796331, 0.9724218, 29.01647, -41.72187, -10.00672)
+
+[node name="BushShrub29" parent="CylinderTrack/grass_strips" unique_id=548376840 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9990433, 0.04373123, 0, 0.04270967, -0.9757056, 0.2148822, 0.009397065, -0.2146767, -0.97664, 27.19222, -39.77619, -8.751636)
+size = 0.85
+turn = 43.0
+
+[node name="BushHedge13" parent="CylinderTrack/grass_strips" unique_id=1072697540 instance=ExtResource("21_15g77")]
+transform = Transform3D(0.9999257, 0.01218698, 0, 0.008863996, -0.7272794, 0.6862843, 0.008363731, -0.6862333, -0.7273334, 28.82081, -29.55761, -27.88944)
+size = 0.95
+turn = 180.0
+
+[node name="BushHedge14" parent="CylinderTrack/grass_strips" unique_id=719672314 instance=ExtResource("21_15g77")]
+transform = Transform3D(0.9999492, -0.01007684, 0, -0.00862739, -0.8561167, 0.5167105, -0.005206809, -0.5166842, -0.8561602, 28.82081, -34.86258, -21.04029)
+size = 1.0
+
+[node name="BushShrub30" parent="CylinderTrack/grass_strips" unique_id=78298348 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9987206, 0.0505686, 0, 0.03175585, -0.6271723, 0.7782329, 0.03935415, -0.7772373, -0.6279757, 28.09824, -25.56138, -31.67751)
+size = 0.95
+turn = -147.0
+
+[node name="BushRound18" parent="CylinderTrack/grass_strips" unique_id=35052162 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9997773, -0.02110214, 0, -0.01395616, -0.6612148, 0.7500668, -0.01582802, -0.7498998, -0.661362, 29.49585, -26.91935, -30.52989)
+size = 0.9
+turn = -35.0
+
+[node name="BushShrub31" parent="CylinderTrack/grass_strips" unique_id=459959624 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9991607, 0.04096198, 0, 0.01896134, -0.4625124, 0.88641, 0.03630911, -0.8856661, -0.4629009, 27.47575, -18.84338, -36.08323)
+size = 0.8
+turn = -102.0
+
+[node name="BushTall7" parent="CylinderTrack/grass_strips" unique_id=171597914 instance=ExtResource("22_8atsx")]
+transform = Transform3D(0.9999999, 0.0003425334, 0, 6.138524e-05, -0.1792095, 0.9838109, 0.0003369881, -0.9838109, -0.1792095, 30.28687, -7.281329, -39.97249)
+size = 1.1
+turn = -54.0
+
+[node name="BushShrub32" parent="CylinderTrack/grass_strips" unique_id=523292006 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9987239, 0.05050316, 0, 0.009778375, -0.193372, 0.9810768, 0.04954748, -0.9798248, -0.1936191, 26.78912, -7.872596, -39.89081)
+size = 1.05
+turn = -118.0
+
+[node name="BushShrub33" parent="CylinderTrack/grass_strips" unique_id=133731347 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9999701, 0.007731177, 0, 0.002736343, -0.3539255, 0.9352696, 0.007230735, -0.9352417, -0.3539361, 28.5864, -14.41177, -38.08283)
+size = 0.9
+turn = -108.0
+
+[node name="BushShrub34" parent="CylinderTrack/grass_strips" unique_id=1555117870 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9999907, 0.004321182, 0, 0.001674251, -0.3874485, 0.9218898, 0.003983653, -0.9218812, -0.3874521, 30.28687, -15.76485, -37.51033)
+size = 0.75
+turn = 111.0
+
+[node name="BushShrub35" parent="CylinderTrack/grass_strips" unique_id=1248012556 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9994672, -0.03263894, 0, -0.01297944, -0.3974554, 0.9175297, -0.02994719, -0.9170408, -0.3976673, 26.78912, -16.19334, -37.36258)
+size = 0.65
+turn = 113.0
+
+[node name="BushRound19" parent="CylinderTrack/grass_strips" unique_id=1869940041 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9997756, 0.02118436, 0, 0.001435436, -0.06774404, 0.9977017, 0.02113567, -0.9974778, -0.06775925, 28.26084, -2.75724, -40.59819)
+size = 0.9
+turn = 71.0
+
+[node name="BushShrub36" parent="CylinderTrack/grass_strips" unique_id=934834526 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.999884, -0.01522933, 0, -0.001648922, -0.1082603, 0.9941212, -0.0151398, -0.9940059, -0.1082728, 28.91596, -4.409042, -40.4822)
+size = 0.7
+turn = -37.0
+
+[node name="BushShrub37" parent="CylinderTrack/grass_strips" unique_id=602246915 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.999524, 0.03085203, 0, -0.00421653, 0.1366044, 0.9906167, 0.03056254, -0.9901451, 0.1366694, 26.89582, 5.562893, -40.32134)
+size = 0.65
+turn = -60.0
+
+[node name="BushShrub38" parent="CylinderTrack/grass_strips" unique_id=905609671 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9994375, -0.03353775, 0, 0.005468928, 0.1629761, 0.9866149, -0.03308885, -0.9860598, 0.1630678, 28.91596, 6.634535, -40.14115)
+size = 0.55
+turn = 92.0
+
+[node name="BushFlowering19" parent="CylinderTrack/grass_strips" unique_id=1794809069 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9990191, -0.04428224, 0, 0.01017985, 0.22966, 0.9732177, -0.04309626, -0.972263, 0.2298855, 29.23533, 9.362269, -39.63505)
+size = 1.15
+turn = -119.0
+
+[node name="BushRound20" parent="CylinderTrack/grass_strips" unique_id=291565432 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9996845, 0.02511715, 0, -0.005263897, 0.2095077, 0.9777928, 0.02455937, -0.9774843, 0.2095738, 27.12217, 8.533485, -39.81404)
+size = 0.8
+turn = -27.0
+
+[node name="BushFlowering20" parent="CylinderTrack/grass_strips" unique_id=773334669 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9988059, 0.04885427, 0, -0.02183553, 0.4464187, 0.8945577, 0.04370296, -0.8934895, 0.4469524, 28.38042, 18.18002, -36.38659)
+size = 1.2
+turn = 141.0
+
+[node name="BushShrub39" parent="CylinderTrack/grass_strips" unique_id=1122248141 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9999987, -0.001593215, 0, 0.0006596262, 0.4140217, 0.9102668, -0.00145025, -0.9102656, 0.4140222, 26.82217, 16.86116, -37.07084)
+size = 0.7
+turn = 40.0
+
+[node name="BushShrub40" parent="CylinderTrack/grass_strips" unique_id=1227654780 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9993979, 0.03469606, 0, -0.009104823, 0.2622586, 0.9649547, 0.03348013, -0.9643737, 0.2624166, 27.98042, 10.6632, -39.21058)
+size = 0.65
+turn = 161.0
+
+[node name="BushHedge15" parent="CylinderTrack/grass_strips" unique_id=126804753 instance=ExtResource("21_15g77")]
+transform = Transform3D(0.9998662, -0.0163559, 0, 0.01159029, 0.7085358, 0.7055797, -0.01154039, -0.7054853, 0.7086306, 29.03762, 28.82632, -28.70221)
+size = 1.0
+turn = 180.0
+
+[node name="BushHedge16" parent="CylinderTrack/grass_strips" unique_id=113871640 instance=ExtResource("21_15g77")]
+transform = Transform3D(0.9999866, 0.00517356, 0, -0.002859438, 0.5526948, 0.8333789, 0.004311535, -0.8333677, 0.5527022, 29.03762, 22.48025, -33.89632)
+size = 0.95
+
+[node name="BushRound21" parent="CylinderTrack/grass_strips" unique_id=1271531122 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9991351, 0.04158107, 0, -0.02123244, 0.5101859, 0.859802, 0.03575149, -0.8590584, 0.5106275, 29.82533, 20.74902, -34.9375)
+size = 0.85
+turn = 86.0
+
+[node name="BushTall8" parent="CylinderTrack/grass_strips" unique_id=813895086 instance=ExtResource("22_8atsx")]
+transform = Transform3D(0.9986638, -0.05167856, 0, 0.04679484, 0.9042882, 0.4243501, -0.0219298, -0.4237831, 0.9054982, 29.92114, 36.83802, -17.26367)
+size = 1.5
+turn = 173.0
+
+[node name="BushTall9" parent="CylinderTrack/grass_strips" unique_id=792675820 instance=ExtResource("22_8atsx")]
+transform = Transform3D(0.9997967, -0.02016153, 0, 0.01590646, 0.7887908, 0.6144559, -0.01238837, -0.614331, 0.7889512, 29.92114, 32.12834, -25.0224)
+size = 1.45
+turn = 42.0
+
+[node name="BushRound22" parent="CylinderTrack/grass_strips" unique_id=248260095 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9998993, -0.01419307, 0, 0.01281457, 0.9027841, 0.429903, -0.006101645, -0.4298597, 0.9028751, 27.00958, 36.76314, -17.50473)
+size = 0.95
+turn = -79.0
+
+[node name="BushHedge17" parent="CylinderTrack/grass_strips" unique_id=1036543603 instance=ExtResource("21_15g77")]
+transform = Transform3D(-0.0008692144, 0.9999996, 0, 0.9910524, 0.0008614374, -0.1334707, -0.1334707, -0.0001160147, -0.9910528, 29.5482, 42.51733, -5.726053)
+
+[node name="BushHedge18" parent="CylinderTrack/grass_strips" unique_id=990050617 instance=ExtResource("21_15g77")]
+transform = Transform3D(0.01706138, 0.9998544, 0, 0.943926, -0.01610702, -0.329764, -0.329716, 0.005626227, -0.9440634, 29.5482, 40.50686, -14.14916)
+
+[node name="BushRound23" parent="CylinderTrack/grass_strips" unique_id=20129252 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9995432, 0.03022165, 0, -0.03003673, 0.9934274, 0.1104529, 0.003338068, -0.1104024, 0.9938814, 27.05726, 40.458, -4.496213)
+size = 0.85
+turn = 16.0
+
+[node name="BushRound24" parent="CylinderTrack/grass_strips" unique_id=126103892 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9995482, -0.03005553, 0, 0.02833017, 0.9421686, 0.3339398, -0.01003674, -0.3337889, 0.9425944, 27.05726, 38.31625, -13.57458)
+size = 0.75
+turn = 135.0
+
+[node name="BushTall10" parent="CylinderTrack/grass_strips" unique_id=599788030 instance=ExtResource("22_8atsx")]
+transform = Transform3D(0.9991183, -0.04198427, 0, 0.04118178, 0.9800211, -0.1945835, 0.008169446, 0.1944119, 0.980886, 29.11651, 39.87704, 7.910617)
+size = 1.3
+turn = 28.0
+
+[node name="BushTall11" parent="CylinderTrack/grass_strips" unique_id=1853238362 instance=ExtResource("22_8atsx")]
+transform = Transform3D(0.9993435, -0.03623002, 0, 0.03622943, 0.9993271, -0.005729341, 0.0002075741, 0.005725579, 0.9999836, 29.11651, 40.64092, 0.2328495)
+size = 1.35
+turn = -147.0
+
+[node name="BushFlowering21" parent="CylinderTrack/grass_strips" unique_id=563929086 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9999597, -0.008973102, 0, 0.008755878, 0.9757523, -0.2187026, 0.001962441, 0.2186938, 0.9757916, 27.41174, 39.68012, 8.89344)
+size = 1.05
+turn = 43.0
+
+[node name="BushFlowering22" parent="CylinderTrack/grass_strips" unique_id=150581458 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9987078, 0.05081988, 0, -0.05081893, 0.9986891, 0.006128961, 0.0003114731, -0.006121041, 0.9999812, 27.41174, 40.67956, -0.2493281)
+size = 1.05
+turn = -146.0
+
+[node name="BushRound25" parent="CylinderTrack/grass_strips" unique_id=420498511 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9999239, -0.01234048, 0, 0.01172714, 0.9502255, -0.3113423, 0.003842115, 0.3113186, 0.9502978, 29.59337, 38.70068, 12.67935)
+size = 1.1
+turn = -29.0
+
+[node name="BushShrub41" parent="CylinderTrack/grass_strips" unique_id=1842185965 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9999931, 0.003723954, 0, -0.003489939, 0.9371531, -0.3489009, -0.001299291, 0.3488985, 0.9371596, 26.96639, 38.13078, 14.19594)
+size = 0.85
+turn = 105.0
+
+[node name="BushRound26" parent="CylinderTrack/grass_strips" unique_id=71251992 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9999168, 0.012898, 0, -0.01103701, 0.8556439, -0.5174473, -0.006674033, 0.5174042, 0.8557151, 28.2989, 34.83667, 21.06559)
+size = 0.95
+turn = -77.0
+
+[node name="BushShrub42" parent="CylinderTrack/grass_strips" unique_id=1887408688 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9999992, 0.001229481, 0, -0.001015168, 0.8256876, -0.5641268, -0.0006935831, 0.5641263, 0.8256882, 29.59337, 33.56957, 22.93541)
+size = 0.8
+turn = -77.0
+
+[node name="BushShrub43" parent="CylinderTrack/grass_strips" unique_id=421502768 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.999997, -0.002431858, 0, 0.002107814, 0.8667478, -0.4987421, 0.00121287, 0.4987407, 0.8667504, 29.29337, 35.24433, 20.28016)
+size = 0.7
+turn = -29.0
+
+[node name="BushFlowering23" parent="CylinderTrack/grass_strips" unique_id=474281492 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9989769, 0.04522332, 0, -0.04349062, 0.9607018, -0.2741544, -0.01239817, 0.2738739, 0.9616857, 28.2989, 39.07788, 11.1402)
+size = 0.9
+turn = -73.0
+
+[node name="BushTall12" parent="CylinderTrack/grass_strips" unique_id=504262836 instance=ExtResource("22_8atsx")]
+transform = Transform3D(0.99997, 0.007744044, 0, -0.003789879, 0.4893781, -0.8720635, -0.006753298, 0.8720373, 0.4893928, 29.23672, 19.9217, 35.49906)
+size = 1.25
+turn = 13.0
+
+[node name="BushFlowering24" parent="CylinderTrack/grass_strips" unique_id=641995377 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9986747, 0.05146706, 0, -0.02664028, 0.516932, -0.8556119, -0.04403583, 0.8544779, 0.517618, 27.19207, 21.03708, 34.77386)
+size = 0.9
+turn = -174.0
+
+[node name="BushRound27" parent="CylinderTrack/grass_strips" unique_id=1328950165 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9995103, -0.03129279, 0, 0.008936185, 0.2854271, -0.9583588, 0.02998972, 0.9578894, 0.2855669, 28.08998, 11.60809, 38.95658)
+size = 1.05
+turn = -172.0
+
+[node name="BushShrub44" parent="CylinderTrack/grass_strips" unique_id=1480736451 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9986786, 0.05139045, 0, -0.01573343, 0.3057501, -0.9519818, -0.04892278, 0.9507239, 0.3061547, 26.89207, 12.44928, 38.71079)
+size = 0.65
+turn = -109.0
+
+[node name="BushShrub45" parent="CylinderTrack/grass_strips" unique_id=1865891867 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9987326, 0.05033094, 0, -0.009859473, 0.1956446, -0.9806253, -0.0493558, 0.9793825, 0.1958929, 28.24656, 7.976008, 39.92731)
+size = 0.95
+turn = -155.0
+
+[node name="BushRound28" parent="CylinderTrack/grass_strips" unique_id=717131194 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9987515, -0.04995378, 0, 0.01139772, 0.2278805, -0.9736224, 0.04863612, 0.9724069, 0.2281653, 29.17803, 9.293147, 39.65552)
+size = 0.8
+turn = 37.0
+
+[node name="BushShrub46" parent="CylinderTrack/grass_strips" unique_id=908194515 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9998751, 0.01580509, 0, 1.957013e-05, -0.001238062, -0.9999992, -0.01580508, 0.9998743, -0.001238217, 27.2226, -0.05034293, 40.65758)
+size = 0.8
+turn = 84.0
+
+[node name="BushHedge19" parent="CylinderTrack/grass_strips" unique_id=832176636 instance=ExtResource("21_15g77")]
+transform = Transform3D(0.00948531, 0.999955, 0, -0.3111665, 0.002951644, 0.9503508, 0.9503081, -0.009014373, 0.3111805, 29.54377, -13.38183, 40.86834)
+
+[node name="BushHedge20" parent="CylinderTrack/grass_strips" unique_id=1111664576 instance=ExtResource("21_15g77")]
+transform = Transform3D(0.007591402, 0.9999712, 0, -0.1232714, 0.0009358295, 0.9923726, 0.992344, -0.007533499, 0.1232749, 29.54377, -5.285924, 42.55209)
+
+[node name="BushRound29" parent="CylinderTrack/grass_strips" unique_id=1154996035 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9998575, -0.01688241, 0, -0.005592107, -0.3311915, -0.943547, 0.01592934, 0.9434125, -0.3312387, 27.11847, -13.47097, 38.37261)
+size = 0.85
+turn = 79.0
+
+[node name="BushRound30" parent="CylinderTrack/grass_strips" unique_id=829079019 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9999342, -0.01146756, 0, -0.001331216, -0.1160778, -0.9932392, 0.01139003, 0.9931739, -0.1160854, 27.11847, -4.726948, 40.44428)
+size = 0.9
+turn = 157.0
+
+[node name="BushHedge21" parent="CylinderTrack/grass_strips" unique_id=599558095 instance=ExtResource("21_15g77")]
+transform = Transform3D(0.9998876, 0.01499128, 0, 0.006562003, -0.4376723, -0.8991106, -0.01347882, 0.8990096, -0.4377215, 29.22638, -17.81838, 36.6002)
+size = 0.75
+turn = 180.0
+
+[node name="BushFlowering25" parent="CylinderTrack/grass_strips" unique_id=31304260 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9995482, -0.03005754, 0, -0.01831051, -0.6089068, -0.7930304, 0.02383654, 0.7926721, -0.609182, 30.17514, -24.7679, 32.24275)
+size = 1.15
+turn = 179.0
+
+[node name="BushFlowering26" parent="CylinderTrack/grass_strips" unique_id=83965846 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9995537, -0.02987261, 0, -0.01831801, -0.6129307, -0.7899243, 0.0235971, 0.7895718, -0.6132043, 27.15023, -24.92764, 32.11157)
+size = 0.95
+turn = 61.0
+
+[node name="BushRound31" parent="CylinderTrack/grass_strips" unique_id=877077772 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9993052, -0.03727034, 0, -0.01480098, -0.3968489, -0.9177646, 0.0342054, 0.917127, -0.3971248, 30.17514, -16.15033, 37.32379)
+size = 0.8
+turn = -146.0
+
+[node name="BushFlowering27" parent="CylinderTrack/grass_strips" unique_id=159434624 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9999862, 0.005247765, 0, 0.004340937, -0.827186, -0.5619114, -0.002948779, 0.5619037, -0.8271974, 29.22317, -33.61672, 22.83568)
+size = 1.1
+turn = -19.0
+
+[node name="BushRound32" parent="CylinderTrack/grass_strips" unique_id=2063328619 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9988839, -0.04723295, 0, -0.03945955, -0.8344918, -0.5496056, 0.0259595, 0.5489922, -0.8354242, 27.29124, -33.95841, 22.34043)
+size = 0.85
+turn = 102.0
+
+[node name="BushFlowering28" parent="CylinderTrack/grass_strips" unique_id=898517103 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.999591, 0.02859895, 0, 0.01982452, -0.6929069, -0.7207545, -0.02061282, 0.7204597, -0.6931904, 28.08118, -28.23205, 29.35467)
+size = 1.3
+turn = 156.0
+
+[node name="BushShrub47" parent="CylinderTrack/grass_strips" unique_id=1358810754 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9999969, 0.002503193, 0, 0.001775802, -0.7094125, -0.7047913, -0.001764229, 0.7047891, -0.7094147, 26.99124, -28.84948, 28.66147)
+size = 0.65
+turn = -144.0
+
+[node name="BushShrub48" parent="CylinderTrack/grass_strips" unique_id=1216839921 instance=ExtResource("24_6uq48")]
+transform = Transform3D(0.9999454, -0.01044652, 0, -0.008374678, -0.8016277, -0.5977649, 0.006244565, 0.5977323, -0.8016714, 27.68118, -32.62422, 24.32619)
+size = 0.55
+turn = 160.0
+
+[node name="BushRound33" parent="CylinderTrack/grass_strips" unique_id=1419491789 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9994157, 0.03417935, 0, 0.03026273, -0.8848926, -0.464811, -0.01588694, 0.4645394, -0.8854099, 29.38295, -36.03406, 18.91669)
+size = 1.0
+turn = -162.0
+
+[node name="BushFlowering29" parent="CylinderTrack/grass_strips" unique_id=1703482710 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9996892, 0.02493108, 0, 0.02224491, -0.8919788, -0.4515295, -0.01125712, 0.4513892, -0.8922562, 27.27217, -36.27526, 18.35723)
+size = 0.8
+turn = 55.0
+
+[node name="BushRound34" parent="CylinderTrack/grass_strips" unique_id=950810084 instance=ExtResource("25_8ffcc")]
+transform = Transform3D(0.9992256, 0.03934789, 0, 0.03803213, -0.9658125, -0.2564368, -0.01009025, 0.2562382, -0.966561, 28.68516, -39.32341, 10.43283)
+size = 0.95
+turn = 117.0
+
+[node name="BushFlowering30" parent="CylinderTrack/grass_strips" unique_id=507853139 instance=ExtResource("23_553ri")]
+transform = Transform3D(0.9996781, -0.02537012, 0, -0.02483554, -0.9786136, -0.2042024, 0.005180639, 0.2041367, -0.9789287, 29.38295, -39.79285, 8.300703)
+size = 0.85
+turn = -145.0
+
 [node name="grass_strips2" parent="CylinderTrack" unique_id=331994921 instance=ExtResource("5_grass")]
 transform = Transform3D(1.72, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
@@ -286,7 +964,7 @@ size = 1.6
 
 [node name="TreeOak" parent="CylinderTrack/grass_strips2" unique_id=2073037588 instance=ExtResource("21_af14p")]
 transform = Transform3D(-0.5619996, 0, -0.1489193, -0.15586144, 0.7935553, 0.58819824, 0.20326222, 0.6084981, -0.76708186, 35.776, 32.297703, 24.765873)
-size = 1.6500000000000001
+size = 1.65
 
 [node name="TreeNorfolk" parent="CylinderTrack/grass_strips2" unique_id=2069816109 instance=ExtResource("22_os2i4")]
 transform = Transform3D(0.5813953, 0, 0, 0, 0.9750706, -0.22189504, 0, 0.22189505, 0.9750706, 39.69991, 39.685375, 9.031129)
@@ -298,7 +976,7 @@ size = 1.3
 
 [node name="TreeFir2" parent="CylinderTrack/grass_strips2" unique_id=1049707663 instance=ExtResource("20_6pngf")]
 transform = Transform3D(0.5813953, 0, 0, 0, 0.333022, -0.9429191, 0, 0.9429191, 0.333022, 31.04385, 13.553995, 38.37681)
-size = 1.6500000000000001
+size = 1.65
 
 [node name="TreeAsh2" parent="CylinderTrack/grass_strips2" unique_id=2129111172 instance=ExtResource("19_5kn1u")]
 transform = Transform3D(0.5813953, 0, 0, 0, 0.07271235, -0.99735296, 0, 0.997353, 0.07271234, 32.90602, 2.9593925, 40.59227)
@@ -310,7 +988,7 @@ size = 2.05
 
 [node name="TreeFir3" parent="CylinderTrack/grass_strips2" unique_id=1211446272 instance=ExtResource("20_6pngf")]
 transform = Transform3D(0.5813953, 0, 0, 0, -0.8502688, -0.52634865, 0, 0.52634865, -0.85026884, 31.7516, -34.60594, 21.42239)
-size = 1.4000000000000001
+size = 1.4
 
 [node name="TreeNorfolk2" parent="CylinderTrack/grass_strips2" unique_id=105681133 instance=ExtResource("22_os2i4")]
 transform = Transform3D(0.5813953, 0, 0, 0, -0.94869643, -0.31618842, 0, 0.31618842, -0.94869643, 34.96312, -38.611946, 12.868869)
@@ -334,11 +1012,11 @@ size = 1.4500000000000002
 
 [node name="TreeFir4" parent="CylinderTrack/grass_strips2" unique_id=1050895456 instance=ExtResource("20_6pngf")]
 transform = Transform3D(0.5813953, 0, 0, 0, 0.47499588, 0.879988, 0, -0.879988, 0.4749959, 30.738262, 19.332333, -35.815514)
-size = 1.6500000000000001
+size = 1.65
 
 [node name="TreeNorfolk4" parent="CylinderTrack/grass_strips2" unique_id=1766836738 instance=ExtResource("22_os2i4")]
 transform = Transform3D(0.5813953, 0, 0, 0, 0.024923561, 0.99968934, 0, -0.9996893, 0.024923565, 34.04711, 1.0143889, -40.687355)
-size = 1.6500000000000001
+size = 1.65
 
 [node name="TreeAsh6" parent="CylinderTrack/grass_strips2" unique_id=2029279870 instance=ExtResource("19_5kn1u")]
 transform = Transform3D(0.49476662, 0, -0.3053302, 0.4988281, 0.31272125, 0.80831677, 0.1642312, -0.9498449, 0.26612538, 37.458458, 12.727756, -38.658688)
@@ -346,11 +1024,11 @@ size = 2.15
 
 [node name="TreeFir5" parent="CylinderTrack/grass_strips2" unique_id=1544164545 instance=ExtResource("20_6pngf")]
 transform = Transform3D(0.5813953, 0, 0, 0, 0.6335078, 0.77373636, 0, -0.77373636, 0.6335077, 34.190956, 25.783768, -31.49107)
-size = 1.6500000000000001
+size = 1.65
 
 [node name="TreeAsh7" parent="CylinderTrack/grass_strips2" unique_id=1571479947 instance=ExtResource("19_5kn1u")]
 transform = Transform3D(-0.41488487, 0, -0.4072973, 0.38461655, 0.83580947, -0.3917815, 0.5855275, -0.54901975, -0.59643525, 35.96009, 34.017445, -22.345104)
-size = 1.9500000000000002
+size = 1.95
 
 [node name="TreeAsh8" parent="CylinderTrack/grass_strips2" unique_id=2127126484 instance=ExtResource("19_5kn1u")]
 transform = Transform3D(0.25065115, 0, -0.52458984, 0.8196303, -0.4181361, 0.39162266, -0.37728193, -0.9083844, -0.18026681, 32.537273, -17.018139, -36.971245)
@@ -394,7 +1072,7 @@ size = 2.35
 
 [node name="TreeFir9" parent="CylinderTrack/grass_strips2" unique_id=1798666449 instance=ExtResource("20_6pngf")]
 transform = Transform3D(0.5813953, 0, 0, 0, -0.9632541, -0.26859182, 0, 0.26859182, -0.9632541, -33.49516, -39.20444, 10.931687)
-size = 1.9000000000000001
+size = 1.9
 
 [node name="TreeFir10" parent="CylinderTrack/grass_strips2" unique_id=93426916 instance=ExtResource("20_6pngf")]
 transform = Transform3D(0.5813953, 0, 0, 0, 0.99962014, 0.02755871, 0, -0.027558712, 0.9996202, -37.02073, 40.68454, -1.1216396)
