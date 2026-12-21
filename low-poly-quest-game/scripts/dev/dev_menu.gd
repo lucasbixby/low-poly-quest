@@ -3,7 +3,8 @@ extends CanvasLayer
 ## Developer menu (autoload "DevMenu"). Press Shift+M in any scene to open
 ## or close it. The mouse is freed while it's open.
 ##
-##   Spawn       Vespa (in front of you), the duffle bag package, the
+##   Spawn       Vespa, kid's bicycle or chopper (in front of you), the
+##               duffle bag package, the
 ##               watch HUD clock
 ##   Time        scrub the day/night clock, pause it, jump an hour
 ##   Show/hide   every big piece of the current scene (houses, grass and
@@ -74,15 +75,24 @@ func _process(_delta: float) -> void:
 # --- Actions ---------------------------------------------------------------------
 
 func spawn_vespa() -> void:
-	var spawner := _find_with_method(&"spawn_vespa")
+	_spawn(&"spawn_vespa", "Vespa")
+
+func spawn_bicycle() -> void:
+	_spawn(&"spawn_bicycle", "Bicycle")
+
+func spawn_chopper() -> void:
+	_spawn(&"spawn_chopper", "Chopper")
+
+func _spawn(method: StringName, label: String) -> void:
+	var spawner := _find_with_method(method)
 	if spawner == null:
-		_status.text = "No Vespa spawner in this scene."
+		_status.text = "No vehicle spawner in this scene."
 		return
 	if spawner.has_method(&"get_current_vespa") and spawner.get_current_vespa() != null:
-		_status.text = "Get off the Vespa first."
+		_status.text = "Get off first."
 		return
-	spawner.spawn_vespa()
-	_status.text = "Vespa spawned in front of you. Press E to ride."
+	spawner.call(method)
+	_status.text = "%s spawned in front of you. Press E to ride." % label
 
 func set_package(on: bool) -> void:
 	if has_node("/root/PackageState"):
@@ -128,7 +138,17 @@ func _build_ui() -> void:
 	var vespa_btn := Button.new()
 	vespa_btn.text = "Spawn Vespa"
 	vespa_btn.pressed.connect(spawn_vespa)
-	col.add_child(vespa_btn)
+	var bike_btn := Button.new()
+	bike_btn.text = "Spawn bicycle"
+	bike_btn.pressed.connect(spawn_bicycle)
+	var chopper_btn := Button.new()
+	chopper_btn.text = "Spawn chopper"
+	chopper_btn.pressed.connect(spawn_chopper)
+	var spawn_row := HBoxContainer.new()
+	for b in [vespa_btn, bike_btn, chopper_btn]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		spawn_row.add_child(b)
+	col.add_child(spawn_row)
 	_package_check = _check("Carry package (duffle bag)", set_package)
 	col.add_child(_package_check)
 	_watch_check = _check("Watch HUD clock", set_watch_hud)

@@ -32,9 +32,32 @@ extends CharacterBody3D
 ## squeals. All the numbers are in the "Skid brake" exports, so other
 ## bikes built on this class (bicycle, chopper...) can tune their own.
 ## Mounting/dismounting is done by the scene (see vespa_test.gd).
+##
+## The same script drives the other ride-on vehicles (scenes/test_drive/
+## bicycle.tscn and chopper.tscn): parts_prefix picks the model's part
+## names, ride_animation the rider's clip, and pedal_powered turns the
+## engine into legs (no engine sound or shake; the crank turns with the
+## rear wheel while you pedal and the rider's ride_pedal clip is locked
+## to it, so the feet stay on the pedals). Each scene sets its own speed.
 
 signal engine_started
 signal engine_stopped
+
+@export_group("Model")
+## Name prefix of the model's parts: <prefix>_Steering, _WheelFront,
+## _WheelRear (and for the bicycle _Crank, _PedalL/R, _TrainerL/R).
+@export var parts_prefix: String = "Vespa"
+## Wheel radius in the model (Blender units, before the 2.5x scale).
+@export var wheel_radius: float = 0.17
+## Training-wheel radius in the model (bicycle only).
+@export var trainer_radius: float = 0.07
+## Rider's clip while riding.
+@export var ride_animation: StringName = &"ride_sit"
+## Pedals instead of an engine (the bicycle): no engine sound or engine
+## shake, the crank turns while you hold W and the ride clip follows it.
+@export var pedal_powered: bool = false
+## Rear-wheel turns per crank turn (bicycle gearing).
+@export var gear_ratio: float = 2.0
 
 @export_group("Engine")
 ## RPM with the engine running and no throttle.
@@ -188,6 +211,9 @@ signal engine_stopped
 @export_group("Engine sound")
 @export var engine_sound: bool = true
 @export var engine_volume_db: float = -8.0
+## Two-cylinder "lub-dub" beat (the chopper) instead of the scooter's
+## single-cylinder putt.
+@export var v_twin: bool = false
 
 @onready var _tilt: Node3D = $Tilt
 @onready var _model: Node3D = $Tilt/Model
@@ -199,6 +225,12 @@ signal engine_stopped
 var _steering: Node3D
 var _wheel_front: Node3D
 var _wheel_rear: Node3D
+var _crank: Node3D
+var _pedals: Array[Node3D] = []
+var _trainers: Array[Node3D] = []
+var _crank_angle: float = 0.0
+var _trainer_angle: float = 0.0
+var _cadence: float = 0.0
 var _steering_rest: Basis
 var _rider_anim: AnimationPlayer
 var _rider_package: PackageCarrier
@@ -259,9 +291,18 @@ var _skid_mark_has_last: bool = false
 var _squeal_phase: float = 0.0
 
 func _ready() -> void:
-	_steering = _model.find_child("Vespa_Steering", true, false) as Node3D
-	_wheel_front = _model.find_child("Vespa_WheelFront", true, false) as Node3D
-	_wheel_rear = _model.find_child("Vespa_WheelRear", true, false) as Node3D
+	_steering = _part("Steering")
+	_wheel_front = _part("WheelFront")
+	_wheel_rear = _part("WheelRear")
+	_crank = _part("Crank")
+	for n in ["PedalL", "PedalR"]:
+		var p := _part(n)
+		if p:
+			_pedals.append(p)
+	for n in ["TrainerL", "TrainerR"]:
+		var t := _part(n)
+		if t:
+			_trainers.append(t)
 	if _steering:
 		_steering_rest = _steering.transform.basis
 	_rider_anim = _rider.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -280,8 +321,10 @@ func _ready() -> void:
 func mount() -> void:
 	_ridden = true
 	_rider.visible = true
-	if _rider_anim and _rider_anim.has_animation(&"ride_sit"):
-		_rider_anim.play(&"ride_sit")
+	if _rider_anim and _rider_anim.has_animation(ride_animation):
+		_rider_anim.play(ride_animation)
+		if pedal_powered:
+			_rider_anim.speed_scale = 0.0     # seeked to the crank instead
 	_cam_yaw_offset = 0.0
 	_cam_pitch_offset = 0.0
 	_overhead = 0.0
@@ -305,7 +348,7 @@ func start_engine() -> void:
 		return
 	_engine_on = true
 	_rpm = idle_rpm
-	if engine_sound and _audio:
+	if engine_sound and not pedal_powered and _audio:
 		var gen := AudioStreamGenerator.new()
 		gen.mix_rate = _audio_rate
 		gen.buffer_length = 0.15
@@ -360,6 +403,10 @@ func get_speed() -> float:
 
 func get_throttle() -> float:
 	return _throttle
+
+## Pedalling cadence in crank turns per minute (bicycle).
+func get_cadence() -> float:
+	return _cadence
 
 ## Makes the bike drive itself straight ahead at `speed` m/s, ignoring
 ## the controls (title screen). Pass a negative speed to hand the
@@ -685,12 +732,30 @@ func _ground_under(local_z: float) -> float:
 	return NAN if hit.is_empty() else hit.position.y
 
 func _update_wheels(delta: float) -> void:
-	# Wheel radius is 0.17 m in the model, so 0.425 m at 2.5x.
-	var radius := 0.17 * _model.scale.y
-	_wheel_angle = fposmod(_wheel_angle + _speed / radius * delta, TAU)
+	# Wheel radius in the model times the model's scale (2.5x).
+	var radius := wheel_radius * _model.scale.y
+	var turn := _speed / radius * delta
+	_wheel_angle = fposmod(_wheel_angle + turn, TAU)
 	# The back wheel stays locked while the skid brake is held.
 	if not _skid_held:
-		_rear_wheel_angle = fposmod(_rear_wheel_angle + _speed / radius * delta, TAU)
+		_rear_wheel_angle = fposmod(_rear_wheel_angle + turn, TAU)
+	if not _trainers.is_empty():
+		_trainer_angle = fposmod(_trainer_angle + turn * wheel_radius / trainer_radius, TAU)
+		for t in _trainers:
+			t.rotation.x = _trainer_angle
+	if _crank:
+		# Pedalling turns the crank with the rear wheel; off the pedals
+		# the wheel freewheels and the cranks stay where they are.
+		var crank_turn := 0.0
+		if _ridden and _throttle > 0.05 and _speed > -0.1:
+			crank_turn = maxf(turn, 1.5 * delta * _throttle) / gear_ratio
+		_crank_angle = fposmod(_crank_angle + crank_turn, TAU)
+		_cadence = lerpf(_cadence, crank_turn / maxf(delta, 0.0001) * 60.0 / TAU, 1.0 - exp(-4.0 * delta))
+		_crank.rotation.x = _crank_angle
+		for p in _pedals:
+			p.rotation.x = -_crank_angle      # pedals stay level
+		if _rider_anim and _ridden and _rider_anim.current_animation == ride_animation:
+			_rider_anim.seek(_crank_angle / TAU * _rider_anim.current_animation_length, true)
 	if _wheel_rear:
 		_wheel_rear.rotation.x = _rear_wheel_angle
 	if _wheel_front:
@@ -701,6 +766,13 @@ func _update_wheels(delta: float) -> void:
 ## The engine "animation": a thumping beat on the body and rider
 ## whose speed and strength follow the RPM.
 func _update_pulse(delta: float) -> void:
+	if pedal_powered:
+		# No engine: the rider just leans with the speeding up/slowing down.
+		_model.transform = _model_rest
+		var r := _rider_rest
+		r.basis = r.basis * Basis(Vector3.RIGHT, -deg_to_rad(rider_accel_lean_deg) * _accel_lean)
+		_rider.transform = r
+		return
 	if not _engine_on:
 		_model.transform = _model_rest
 		_rider.transform = _rider_rest
@@ -846,12 +918,24 @@ func _fill_engine_audio() -> void:
 		if _audio_phase > 1000.0:
 			_audio_phase -= 1000.0
 		var p := fposmod(_audio_phase, 1.0)
-		var s := exp(-p * 5.0) * sin(TAU * p * 3.0) * 0.8 \
-			+ 0.25 * sin(TAU * _audio_phase * 2.0) \
-			+ randf_range(-0.05, 0.05)
+		var s: float
+		if v_twin:
+			# Two firings close together, then a gap: potato-potato.
+			var c := fposmod(_audio_phase * 0.5, 1.0)
+			var env := exp(-c * 9.0) + (exp(-(c - 0.375) * 9.0) * 0.8 if c >= 0.375 else 0.0)
+			s = env * sin(TAU * c * 5.0) * 0.9 \
+				+ 0.3 * sin(TAU * _audio_phase) \
+				+ randf_range(-0.04, 0.04)
+		else:
+			s = exp(-p * 5.0) * sin(TAU * p * 3.0) * 0.8 \
+				+ 0.25 * sin(TAU * _audio_phase * 2.0) \
+				+ randf_range(-0.05, 0.05)
 		s *= volume
 		if squeal > 0.001:
 			_squeal_phase = fposmod(_squeal_phase + squeal_hz / _audio_rate, 1.0)
 			var q := sin(TAU * _squeal_phase) + 0.4 * sin(TAU * _squeal_phase * 2.03)
 			s += squeal * (0.35 * q * randf_range(0.6, 1.0) + 0.25 * randf_range(-1.0, 1.0))
 		_audio_playback.push_frame(Vector2(s, s))
+
+func _part(part_name: String) -> Node3D:
+	return _model.find_child(parts_prefix + "_" + part_name, true, false) as Node3D
