@@ -202,6 +202,9 @@ var _cam_base: Vector3
 var _cam_clear: float = 1.0
 var _on_sidewalk: bool = false
 
+## Self-driving for the title screen: while >= 0 the ridden bike holds
+## this speed (m/s) dead straight and ignores the controls.
+var _autopilot_speed: float = -1.0
 var _audio_playback: AudioStreamGeneratorPlayback
 var _audio_phase: float = 0.0
 var _audio_rate: float = 22050.0
@@ -309,6 +312,28 @@ func get_speed() -> float:
 func get_throttle() -> float:
 	return _throttle
 
+## Makes the bike drive itself straight ahead at `speed` m/s, ignoring
+## the controls (title screen). Pass a negative speed to hand the
+## controls back. With snap, it's at that speed right away.
+func set_autopilot(speed: float, snap: bool = false) -> void:
+	_autopilot_speed = speed
+	if speed >= 0.0 and snap:
+		_speed = speed
+		_last_speed = speed
+		_steer = 0.0
+		if _engine_on:
+			_rpm = _cruise_rpm(speed)
+
+func is_on_autopilot() -> bool:
+	return _autopilot_speed >= 0.0
+
+## The camera that follows the bike while it's ridden.
+func get_chase_camera() -> Camera3D:
+	return _camera
+
+func _cruise_rpm(speed: float) -> float:
+	return idle_rpm + (max_rpm - idle_rpm) * clampf(speed / maxf(max_speed, 0.01), 0.0, 1.0)
+
 ## RPM as 0 (idle) .. 1 (max_rpm).
 func get_rpm_fraction() -> float:
 	return clampf((_rpm - idle_rpm) / maxf(max_rpm - idle_rpm, 1.0), 0.0, 1.0)
@@ -327,7 +352,7 @@ func _physics_process(delta: float) -> void:
 	var throttle_in := 0.0
 	var brake_in := 0.0
 	var steer_in := 0.0
-	if _ridden:
+	if _ridden and _autopilot_speed < 0.0:
 		throttle_in = Input.get_action_strength("forward")
 		brake_in = Input.get_action_strength("backward")
 		steer_in = Input.get_axis("right", "left")
@@ -351,6 +376,13 @@ func _process(delta: float) -> void:
 func _update_engine(throttle_in: float, brake_in: float, delta: float) -> void:
 	_throttle = move_toward(_throttle, throttle_in if _engine_on else 0.0, 6.0 * delta)
 	var range_rpm := maxf(max_rpm - idle_rpm, 1.0)
+
+	if _autopilot_speed >= 0.0 and _engine_on:
+		# Steady cruise: a bit of throttle, revs matching the road speed.
+		_throttle = move_toward(_throttle, 0.5, 6.0 * delta)
+		_speed = move_toward(_speed, _autopilot_speed, acceleration * delta)
+		_rpm = move_toward(_rpm, _cruise_rpm(_speed), rpm_rise_rate * delta)
+		return
 
 	if _engine_on and _throttle > 0.01 and _speed >= -0.1:
 		# Revs climb, quickly at first and slower near the top.
