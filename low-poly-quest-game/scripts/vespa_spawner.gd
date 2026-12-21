@@ -4,7 +4,8 @@ extends Node
 ## it on the rolling street.
 ##   V   spawn a Vespa in front of you (oldest is removed past max_vespas)
 ##   E   get on the nearest Vespa / get off (only when slow)
-## On the Vespa: W throttle, S brake / reverse, A/D steer, mouse look.
+## On the Vespa: W throttle, S brake / reverse, A/D steer, hold Space to
+## skid to a stop, mouse look.
 ##
 ## The street works differently from the test scene: the player never
 ## moves, the CylinderTrack rolls and shifts under it. So:
