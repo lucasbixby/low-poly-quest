@@ -233,6 +233,10 @@ var _cam_base: Vector3
 var _cam_clear: float = 1.0
 var _on_sidewalk: bool = false
 
+var _audio_playback: AudioStreamGeneratorPlayback
+var _audio_phase: float = 0.0
+var _audio_rate: float = 22050.0
+
 ## Skid brake state.
 var _skid_held: bool = false
 ## 0..1 how hard the back wheel is sliding right now (eased).
@@ -250,10 +254,6 @@ var _skid_mark_parent: Node3D
 var _skid_mark_last: Vector3
 var _skid_mark_has_last: bool = false
 var _squeal_phase: float = 0.0
-
-var _audio_playback: AudioStreamGeneratorPlayback
-var _audio_phase: float = 0.0
-var _audio_rate: float = 22050.0
 
 func _ready() -> void:
 	_steering = _model.find_child("Vespa_Steering", true, false) as Node3D
@@ -358,6 +358,10 @@ func get_speed() -> float:
 func get_throttle() -> float:
 	return _throttle
 
+## RPM as 0 (idle) .. 1 (max_rpm).
+func get_rpm_fraction() -> float:
+	return clampf((_rpm - idle_rpm) / maxf(max_rpm - idle_rpm, 1.0), 0.0, 1.0)
+
 ## True while the rider is holding the skid brake.
 func is_skid_braking() -> bool:
 	return _skid_held
@@ -365,10 +369,6 @@ func is_skid_braking() -> bool:
 ## 0..1 how hard the back wheel is sliding (0 when stopped or not skidding).
 func get_skid_amount() -> float:
 	return _skid * clampf(absf(_speed) / 3.0, 0.0, 1.0)
-
-## RPM as 0 (idle) .. 1 (max_rpm).
-func get_rpm_fraction() -> float:
-	return clampf((_rpm - idle_rpm) / maxf(max_rpm - idle_rpm, 1.0), 0.0, 1.0)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _ridden:
