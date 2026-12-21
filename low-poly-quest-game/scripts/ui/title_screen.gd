@@ -4,12 +4,12 @@ extends Node
 ## Start screen for the street scene.
 ##
 ## While the title is up, the chimp rides a Vespa down the middle of the
-## street on its own and a camera watches from the side. Because the
+## street on its own and a low camera in front of it looks up at the chimp. Because the
 ## street is a rolling cylinder (the bike stays put, the road and houses
 ## roll under it), this loops forever by itself.
 ##
 ## Press Play (or Enter / Space) and the camera swings around in an arc
-## from the side view to the Vespa's normal chase camera behind the
+## from the title shot to the Vespa's normal chase camera behind the
 ## chimp, then hands you the controls. The bike keeps cruising until you
 ## touch W/A/S/D, so the start feels seamless.
 ##
@@ -32,19 +32,23 @@ signal game_started
 ## land in after Play is the normal chase camera.
 @export var cruise_speed: float = 9.0
 
-@export_group("Side camera")
-## Where the side camera sits, relative to the bike (x = to the bike's
-## side, y = up, z = along the street; + is ahead of the bike).
-@export var side_offset: Vector3 = Vector3(9.5, 2.2, 1.0)
-## The point on the bike the side camera looks at (above its origin).
-@export var look_height: float = 1.7
-@export var side_fov: float = 50.0
-## Slow drift of the side camera so the shot feels alive (m and seconds).
-@export var drift_amount: float = 0.6
+@export_group("Title camera")
+## Where the title camera sits, relative to the bike (x = to the bike's
+## side, y = up from the road, z = along the street; + is ahead of the
+## bike). Low and in front makes the chimp loom over the lens.
+@export var side_offset: Vector3 = Vector3(2.8, 0.35, 3.8)
+## The point on the bike the camera looks at (above its origin).
+@export var look_height: float = 2.4
+@export var side_fov: float = 62.0
+## Slides the picture sideways (Camera3D.h_offset) so the chimp sits to
+## the right of the menu instead of under it. Eases to 0 after Play.
+@export var frame_shift: float = -1.3
+## Slow drift of the camera so the shot feels alive (m and seconds).
+@export var drift_amount: float = 0.35
 @export var drift_period: float = 14.0
 
 @export_group("Transition")
-## Seconds for the camera to swing from the side to behind the chimp.
+## Seconds for the camera to swing from the title shot to behind the chimp.
 @export var transition_time: float = 2.8
 
 @export_group("Look")
@@ -91,6 +95,7 @@ func _start_title_ride() -> void:
 	_camera.name = "TitleCamera"
 	add_child(_camera)
 	_camera.fov = side_fov
+	_camera.h_offset = frame_shift
 	_camera.global_transform = _side_transform()
 	_camera.make_current()
 	_state = State.TITLE
@@ -133,7 +138,7 @@ func _process(delta: float) -> void:
 			if _t >= 1.0:
 				_finish()
 
-## The side shot: beside the bike, looking at the chimp, drifting a bit.
+## The title shot: low, in front of the bike, looking at the chimp, drifting a bit.
 func _side_transform() -> Transform3D:
 	var phase := TAU * _time / maxf(drift_period, 0.1)
 	var offset := side_offset + Vector3(0.0, sin(phase * 2.0) * drift_amount * 0.25, sin(phase) * drift_amount)
@@ -157,6 +162,7 @@ func _update_transition(e: float) -> void:
 	var rot := _from.basis.get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), e)
 	_camera.global_transform = Transform3D(Basis(rot), pos)
 	_camera.fov = lerpf(_from_fov, chase.fov, e)
+	_camera.h_offset = lerpf(frame_shift, 0.0, e)
 
 func _finish() -> void:
 	_state = State.OFF
@@ -188,7 +194,10 @@ func _look_point() -> Vector3:
 	return _vespa.global_position + Vector3.UP * look_height
 
 func _bike_basis() -> Basis:
-	return Basis(Vector3.UP, _vespa.global_rotation.y)
+	# From the bike's forward axis: global_rotation.y can come back as 0
+	# for a 180 degree yaw (Euler angles (PI, 0, PI)).
+	var f := _vespa.global_basis.z
+	return Basis(Vector3.UP, atan2(f.x, f.z))
 
 func _set_huds_visible(on: bool) -> void:
 	for n in hide_hud_of:
