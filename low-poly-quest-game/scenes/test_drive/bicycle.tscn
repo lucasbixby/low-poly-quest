@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/test_drive/vespa.gd" id="1_bike"]
+[ext_resource type="PackedScene" path="res://assets/objects/bicycle/bicycle.glb" id="2_bike"]
+[ext_resource type="PackedScene" path="res://assets/characters/chimp/chimp.glb" id="3_bike"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_wheels"]
+radius = 0.45
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_bumper"]
+radius = 0.3
+height = 2.3
+
+[node name="Bicycle" type="CharacterBody3D"]
+floor_constant_speed = true
+floor_max_angle = 0.87266463
+floor_snap_length = 0.5
+script = ExtResource("1_bike")
+parts_prefix = "Bicycle"
+wheel_radius = 0.19
+ride_animation = &"ride_pedal"
+pedal_powered = true
+idle_rpm = 0.0
+max_rpm = 100.0
+rpm_rise_rate = 40.0
+rpm_fall_rate = 60.0
+limiter_flutter = 0.0
+max_speed = 12.0
+acceleration = 4.0
+coast_drag = 1.5
+brake_deceleration = 14.0
+reverse_speed = 1.5
+wheelbase = 1.9
+max_steer_deg = 36.0
+high_speed_steer_deg = 14.0
+max_lean_deg = 5.0
+rear_wheel_z = -0.675
+front_wheel_z = 1.25
+rider_accel_lean_deg = 4.0
+camera_distance = 7.0
+camera_speed_pullback = 1.5
+camera_fov_at_speed = 76.0
+overhead_enter_speed = 9.5
+overhead_exit_speed = 6.5
+engine_sound = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("SphereShape3D_wheels")
+
+[node name="Bumper" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.85, 0.3)
+shape = SubResource("CapsuleShape3D_bumper")
+
+[node name="Tilt" type="Node3D" parent="."]
+
+[node name="Model" type="Node3D" parent="Tilt" instance=ExtResource("2_bike")]
+transform = Transform3D(2.5, 0, 0, 0, 2.5, 0, 0, 0, 2.5, 0, 0, 0)
+
+[node name="Rider" type="Node3D" parent="Tilt" instance=ExtResource("3_bike")]
+transform = Transform3D(2.5, 0, 0, 0, 2.5, 0, 0, 0, 2.5, 0, 0, 0)
+
+[node name="CameraRig" type="Node3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+far = 4000.0
+
+[node name="EngineAudio" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -0.5)
+unit_size = 12.0

@@ -3,12 +3,15 @@ extends Node3D
 ## Driving test scene controller (scenes/test_drive/vespa_test.tscn).
 ## Temporary testing helpers, not meant for the real game:
 ##   V      spawn a Vespa in front of you (oldest is removed past max_vespas)
+##   B / C  spawn the kid's bicycle (slowest) / the chopper (fastest)
 ##   E      get on the nearest Vespa / get off
 ##   Esc    free or recapture the mouse
 ## On a Vespa: W throttle, S brake / reverse, A/D steer, mouse look.
 ## Also shows a small speed / RPM readout.
 
 @export var vespa_scene: PackedScene = preload("res://scenes/test_drive/vespa.tscn")
+@export var bicycle_scene: PackedScene = preload("res://scenes/test_drive/bicycle.tscn")
+@export var chopper_scene: PackedScene = preload("res://scenes/test_drive/chopper.tscn")
 @export var player: FreePlayer
 ## How far in front of the camera a new Vespa appears (m).
 @export var spawn_distance: float = 3.0
@@ -34,6 +37,8 @@ func _ready() -> void:
 		player = find_child("Player", true, false) as FreePlayer
 	_ensure_action(&"interact", KEY_E)
 	_ensure_action(&"spawn_vehicle", KEY_V)
+	_ensure_action(&"spawn_bicycle", KEY_B)
+	_ensure_action(&"spawn_chopper", KEY_C)
 	_build_hud()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -45,6 +50,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		)
 	elif event.is_action_pressed("spawn_vehicle") and _current == null:
 		spawn_vespa()
+	elif event.is_action_pressed("spawn_bicycle") and _current == null:
+		spawn_bicycle()
+	elif event.is_action_pressed("spawn_chopper") and _current == null:
+		spawn_chopper()
 	elif event.is_action_pressed("interact"):
 		if _current:
 			dismount()
@@ -54,7 +63,17 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Puts a fresh Vespa on the ground in front of the player, facing the
 ## way the camera looks.
 func spawn_vespa() -> Vespa:
-	var vespa := vespa_scene.instantiate() as Vespa
+	return spawn_vehicle(vespa_scene)
+
+func spawn_bicycle() -> Vespa:
+	return spawn_vehicle(bicycle_scene)
+
+func spawn_chopper() -> Vespa:
+	return spawn_vehicle(chopper_scene)
+
+## Same for any ride-on scene (vespa, bicycle, chopper).
+func spawn_vehicle(scene: PackedScene) -> Vespa:
+	var vespa := scene.instantiate() as Vespa
 	var forward := -player.global_basis.z
 	forward.y = 0.0
 	forward = forward.normalized()
@@ -79,7 +98,7 @@ func mount_nearest() -> bool:
 			best = v
 			best_dist = d
 	if best == null:
-		_show_hint("No Vespa nearby. Press V to spawn one.")
+		_show_hint("Nothing to ride nearby. Press V, B or C to spawn one.")
 		return false
 	_current = best
 	player.set_riding(true)
@@ -124,8 +143,11 @@ func _process(delta: float) -> void:
 	_hint_timer -= delta
 	if _current:
 		var kmh := _current.get_speed() * 3.6
-		_status.text = "%d km/h   %d rpm   throttle %d%%" % [
-			roundi(kmh), roundi(_current.get_rpm()), roundi(_current.get_throttle() * 100.0)]
+		if _current.pedal_powered:
+			_status.text = "%d km/h   pedalling %d rpm" % [roundi(kmh), roundi(_current.get_cadence())]
+		else:
+			_status.text = "%d km/h   %d rpm   throttle %d%%" % [
+				roundi(kmh), roundi(_current.get_rpm()), roundi(_current.get_throttle() * 100.0)]
 		_rpm_back.visible = true
 		_rpm_bar.size.x = _rpm_back.size.x * _current.get_rpm() / _current.max_rpm
 		_rpm_bar.color = Color(0.95, 0.3, 0.2) if _current.get_rpm_fraction() > 0.92 else Color(0.95, 0.75, 0.2)
@@ -161,7 +183,7 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	_help = Label.new()
-	_help.text = "DRIVING TEST\nV  spawn Vespa\nE  get on / off\nW  throttle   S  brake / reverse   A D  steer\nShift  sprint (on foot)   Space  jump (on foot)\nP  get / drop a package (test)\nEsc  free mouse"
+	_help.text = "DRIVING TEST\nV  spawn Vespa   B  bicycle   C  chopper\nE  get on / off\nW  throttle   S  brake / reverse   A D  steer\nShift  sprint (on foot)   Space  jump (on foot)\nP  get / drop a package (test)\nEsc  free mouse"
 	_help.position = Vector2(24, 20)
 	_help.add_theme_font_size_override("font_size", 22)
 	_help.add_theme_color_override("font_outline_color", Color.BLACK)

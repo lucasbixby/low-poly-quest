@@ -1,8 +1,9 @@
 extends Node
 
-## Temporary test helper for the street scene: spawn a Vespa and ride
-## it on the rolling street.
+## Temporary test helper for the street scene: spawn a Vespa (or the
+## kid's bicycle or the chopper) and ride it on the rolling street.
 ##   V   spawn a Vespa in front of you (oldest is removed past max_vespas)
+##   B   spawn the bicycle (slowest), C the chopper (fastest)
 ##   E   get on the nearest Vespa / get off (only when slow)
 ## On the Vespa: W throttle, S brake / reverse, A/D steer, mouse look.
 ##
@@ -19,6 +20,8 @@ extends Node
 @export var player: CharacterBody3D
 @export var track: CylinderTrack
 @export var vespa_scene: PackedScene = preload("res://scenes/test_drive/vespa.tscn")
+@export var bicycle_scene: PackedScene = preload("res://scenes/test_drive/bicycle.tscn")
+@export var chopper_scene: PackedScene = preload("res://scenes/test_drive/chopper.tscn")
 ## How far in front of you a new Vespa appears (m).
 @export var spawn_distance: float = 3.0
 ## How close you need to be to a Vespa to get on (m).
@@ -42,6 +45,10 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("spawn_vehicle") and _current == null:
 		spawn_vespa()
+	elif event.is_action_pressed("spawn_bicycle") and _current == null:
+		spawn_bicycle()
+	elif event.is_action_pressed("spawn_chopper") and _current == null:
+		spawn_chopper()
 	elif event.is_action_pressed("interact"):
 		if _current:
 			dismount()
@@ -49,9 +56,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			mount_nearest()
 
 func spawn_vespa() -> Vespa:
+	return spawn_vehicle(vespa_scene)
+
+func spawn_bicycle() -> Vespa:
+	return spawn_vehicle(bicycle_scene)
+
+func spawn_chopper() -> Vespa:
+	return spawn_vehicle(chopper_scene)
+
+## Spawns any of the ride-on scenes (they all use vespa.gd).
+func spawn_vehicle(scene: PackedScene) -> Vespa:
 	var forward := _flat(-player.global_basis.z)
 	var pos := _feet() + forward * spawn_distance
-	var vespa := vespa_scene.instantiate() as Vespa
+	var vespa := scene.instantiate() as Vespa
 	vespa.track = track
 	track.add_child(vespa)
 	var ground := _ground_at(pos)
@@ -77,7 +94,7 @@ func mount_nearest() -> bool:
 			best = v
 			best_dist = d
 	if best == null:
-		_show_hint("No Vespa nearby. Press V to spawn one.")
+		_show_hint("Nothing to ride nearby. Press V (Vespa), B (bike) or C (chopper).")
 		return false
 
 	var radius := _surface_radius()
@@ -129,13 +146,16 @@ func get_current_vespa() -> Vespa:
 func _process(delta: float) -> void:
 	_hint_timer -= delta
 	if _current:
-		_status.text = "%d km/h   %d rpm" % [roundi(_current.get_speed() * 3.6), roundi(_current.get_rpm())]
+		if _current.pedal_powered:
+			_status.text = "%d km/h   pedalling %d rpm" % [roundi(_current.get_speed() * 3.6), roundi(_current.get_cadence())]
+		else:
+			_status.text = "%d km/h   %d rpm" % [roundi(_current.get_speed() * 3.6), roundi(_current.get_rpm())]
 	elif _hint_timer <= 0.0:
 		var near := false
 		for v in _vespas:
 			if v.global_position.distance_to(_feet()) < mount_distance:
 				near = true
-		_status.text = "Press E to ride" if near else "V: spawn Vespa"
+		_status.text = "Press E to ride" if near else "V: Vespa   B: bike   C: chopper"
 
 func _set_player_riding(riding: bool) -> void:
 	player.process_mode = Node.PROCESS_MODE_DISABLED if riding else Node.PROCESS_MODE_INHERIT

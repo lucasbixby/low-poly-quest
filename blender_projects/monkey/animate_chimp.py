@@ -22,6 +22,12 @@ Clips (30 fps, in place: the body does not travel, move the node in Godot):
                              on the grips, feet on the floorboard, gentle
                              road bounce and looking around. Put the chimp at
                              the scooter's origin with the same scale.
+  ride_pedal_loop      40 fr pedalling the kid's bicycle (blender_projects/
+                             bicycle): one crank turn per loop, frame 0 = left
+                             pedal forward. Godot seeks it to the crank angle.
+  ride_chopper_loop    2 s   laid back on the chopper (blender_projects/chopper):
+                             arms up on the ape hangers, feet on the pegs, slow
+                             head nod to the V-twin's lub-dub beat.
 The *_loop clips loop (last frame repeats the first; Godot loops them by
 name). The jump clips play once.
 
@@ -532,6 +538,114 @@ def ride(t):
 
 
 CLIPS.append(("ride_sit_loop", 60, lambda t: to_basis(solve(ride(t))), True))
+
+
+def grip_hand(side, s, grip, wrist=(0.055, 0.025), tilt=18):
+    """IK target for a wrist holding a grip, knuckles wrapped round it."""
+    g = Vector((s * grip.x, grip.y, grip.z))
+    hand = (Matrix.Rotation(math.radians(tilt), 3, 'X')
+            @ Matrix.Rotation(math.radians(-s * 90), 3, 'Z') @ rest_rot("hand." + side))
+    return (g + Vector((-s * 0.01, wrist[0], wrist[1])), Vector((s * 0.9, 0.5, -0.4)), hand)
+
+
+# ball of the foot -> ankle, with the foot level (from the rest pose)
+BALL_TO_ANKLE = Vector((0.0, 0.09, 0.047))
+
+
+def foot_on(side, s, ball, pitch=0.0, yaw=0.0, pole=Vector((0, -1, 0.3))):
+    """IK target that puts the ball of the foot on a point (a pedal or a peg)."""
+    off = Matrix.Rotation(math.radians(pitch), 3, 'X') @ BALL_TO_ANKLE
+    return (ball + off, Vector((s * pole.x + s * 0.15, pole.y, pole.z)),
+            foot_rot(side, pitch, yaw=yaw))
+
+
+# ---- pedalling the kid's bicycle ------------------------------------------------
+# Mount points of blender_projects/bicycle/make_bicycle.py (same units/origin):
+# SEAT_TOP, BB, CRANK, PEDAL_X and GRIP there. Keep them in step.
+BIKE_SEAT_TOP = 0.46
+BIKE_BB = Vector((0, -0.06, 0.18))
+BIKE_CRANK, BIKE_PEDAL_X = 0.075, 0.115
+BIKE_GRIP = Vector((0.20, -0.36, 0.74))
+BIKE_PELVIS = Vector((0.0, 0.06, BIKE_SEAT_TOP + 0.105))
+BIKE_TAIL = (-14, -8, 0, 8, 14, 18)
+
+
+def bike_pedal(theta, s):
+    """Pedal top for crank angle theta (0 = left pedal straight forward,
+    turning so the front pedal goes down, as Bicycle_Crank turns about +X)."""
+    a = theta if s > 0 else theta + math.pi
+    return BIKE_BB + Vector((s * BIKE_PEDAL_X, -BIKE_CRANK * math.cos(a),
+                             -BIKE_CRANK * math.sin(a) + 0.012))
+
+
+def ride_pedal(t):
+    """One crank turn per loop. Godot seeks this clip to Bicycle_Crank's angle,
+    so the feet stay on the pedals at any speed."""
+    th = TAU * t
+    push = math.sin(th)                       # + while the left foot pushes down
+    look = wave(t, 1, 0.3)
+    fk = {}
+    lh, ls, lc = 6, 9, 8                      # leaning in to the low bars
+    fk["hips"] = [(X, lh), (Y, 2.5 * push)]   # hips rock with each push
+    fk["spine"] = [(X, ls + 1.0 * math.cos(2 * th)), (Y, -1.5 * push)]
+    fk["chest"] = [(X, lc), (Y, -1.5 * push), (Z, 3 * push)]   # shoulders work the bars
+    lean = lh + ls + lc
+    fk["neck"] = [(X, -lean * 0.55), (Z, 5 * look)]
+    fk["head"] = [(X, -lean * 0.45 + 1.0 * math.cos(2 * th)), (Z, 8 * look), (Y, -1.5 * push)]
+    tail_fk(fk, t, BIKE_TAIL, sway=5, cycles=1)
+    ik = {}
+    for side, s in SIDES:
+        ik["arm." + side] = grip_hand(side, s, BIKE_GRIP)
+        fk["fingers." + side] = [(Y, s * 85)]
+        a = th if s > 0 else th + math.pi
+        # ankling: toes down at the bottom of the stroke, heel down at the top
+        ik["leg." + side] = foot_on(side, s, bike_pedal(th, s), pitch=6 + 10 * math.sin(a),
+                                    yaw=-s * 4, pole=Vector((0.0, -1, 0.35)))
+    hips = BIKE_PELVIS - REST["hips"].translation + Vector((0, 0, 0.004 * math.cos(2 * th)))
+    return {"fk": fk, "ik": ik, "hips": hips}
+
+
+CLIPS.append(("ride_pedal_loop", 40, lambda t: to_basis(solve(ride_pedal(t))), True))
+
+
+# ---- cruising on the chopper ---------------------------------------------------
+# Mount points of blender_projects/chopper/make_chopper.py: SEAT_TOP, PEG and
+# GRIP there. Keep them in step.
+CHOP_SEAT_TOP = 0.46
+CHOP_PEG = Vector((0.20, -0.25, 0.24))
+CHOP_GRIP = Vector((0.27, -0.40, 0.97))
+CHOP_PELVIS = Vector((0.0, 0.07, CHOP_SEAT_TOP + 0.11))
+CHOP_TAIL = (-4, 0, 4, 6, 8, 10)              # streaming out behind
+
+
+def ride_chopper(t):
+    """Laid back: upright spine, arms up on the ape hangers, feet forward on
+    the pegs, a slow cool head nod and look around, shoulders loose with the
+    lopey V-twin beat (lub-dub, twice a second)."""
+    beat = max(0.0, math.sin(TAU * 2 * t)) ** 3 + 0.6 * max(0.0, math.sin(TAU * 2 * t - 1.1)) ** 3
+    look = wave(t, 1, 0.1)
+    nod = wave(t, 2, 0.15)
+    fk = {}
+    lh, ls, lc = -2, 2, 0                     # sitting tall, a touch laid back
+    fk["hips"] = [(X, lh + 0.8 * beat), (Y, 1.0 * look)]
+    fk["spine"] = [(X, ls - 0.6 * beat), (Z, 3 * look)]
+    fk["chest"] = [(X, lc + 0.8 * beat), (Z, 4 * look), (Y, 1.2 * nod)]
+    lean = lh + ls + lc
+    fk["neck"] = [(X, -lean * 0.5 + 2.5 * nod), (Z, 10 * look)]
+    fk["head"] = [(X, -lean * 0.4 + 3.0 * nod - 1.5 * beat), (Z, 20 * look), (Y, 4 * wave(t, 1, 0.4))]
+    tail_fk(fk, t, CHOP_TAIL, sway=4, cycles=2, lift=1.5 * beat)
+    ik = {}
+    for side, s in SIDES:
+        ik["arm." + side] = grip_hand(side, s, CHOP_GRIP, wrist=(0.05, 0.03), tilt=30)
+        fk["fingers." + side] = [(Y, s * 85)]
+        peg = Vector((s * CHOP_PEG.x, CHOP_PEG.y, CHOP_PEG.z + 0.02))
+        ik["leg." + side] = foot_on(side, s, peg, pitch=-12, yaw=-s * 10,
+                                    pole=Vector((0.2, -1, 0.6)))
+    hips = CHOP_PELVIS - REST["hips"].translation + Vector((0, 0, 0.005 * beat))
+    return {"fk": fk, "ik": ik, "hips": hips}
+
+
+CLIPS.append(("ride_chopper_loop", 60, lambda t: to_basis(solve(ride_chopper(t))), True))
 
 
 # ---- bake -------------------------------------------------------------------
