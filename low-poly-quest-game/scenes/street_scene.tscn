@@ -40,6 +40,7 @@
 [ext_resource type="Texture2D" uid="uid://cgva04dgyfs60" path="res://assets/world/videogame_cylinder_road_asphalt_02_diff_2k.jpg" id="24_sidewalktex"]
 [ext_resource type="PackedScene" path="res://scenes/props/bushes/bush_round.tscn" id="25_8ffcc"]
 [ext_resource type="PackedScene" path="res://scenes/props/street_lights/lamp_cobra.tscn" id="26_lampcobra"]
+[ext_resource type="Script" uid="uid://sw4xq848chwq" path="res://scripts/ui/title_screen.gd" id="26_title"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_lpsky"]
 shader = ExtResource("15_lpsky")
@@ -1219,3 +1220,8 @@ transform = Transform3D(0, 0, -1, -0.925455, -0.378858, 0, -0.378858, 0.925455, 
 
 [node name="StreetLightRight9" parent="CylinderTrack/StreetLights" unique_id=1524402057 instance=ExtResource("26_lampcobra")]
 transform = Transform3D(0, 0, -1, -0.508662, -0.860966, 0, -0.860966, 0.508662, 0, 26.3, -35.1705, 20.7788)
+[node name="TitleScreen" type="Node" parent="." unique_id=1730624418 node_paths=PackedStringArray("player", "vespa_spawner", "hide_hud_of")]
+script = ExtResource("26_title")
+player = NodePath("../CharacterBody3D")
+vespa_spawner = NodePath("../VespaSpawner")
+hide_hud_of = [NodePath("../VespaSpawner"), NodePath("../HouseDoors")]
