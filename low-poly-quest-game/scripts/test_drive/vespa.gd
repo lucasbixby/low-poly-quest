@@ -23,7 +23,14 @@ extends CharacterBody3D
 ## > Vespa_WheelFront (spins on local X).
 ##
 ## Controls while riding: W throttle, S brake (then reverse slowly),
-## A/D steer, mouse looks around (the camera swings back behind you).
+## A/D steer, hold Space to lock the back wheel and skid to a stop,
+## mouse looks around (the camera swings back behind you).
+##
+## Skid brake: the rear wheel stops turning, the drive is cut, the bike
+## scrubs off speed, its back end slides out (to the outside of the
+## turn if you're steering), it leaves a black tyre streak and the tyre
+## squeals. All the numbers are in the "Skid brake" exports, so other
+## bikes built on this class (bicycle, chopper...) can tune their own.
 ## Mounting/dismounting is done by the scene (see vespa_test.gd).
 ##
 ## The same script drives the other ride-on vehicles (scenes/test_drive/
@@ -105,6 +112,30 @@ signal engine_stopped
 ## drop (ramp edge), not a slope.
 @export var wheel_max_drop: float = 1.0
 @export_flags_3d_physics var ground_mask: int = 1
+
+@export_group("Skid brake")
+## Turn the Space skid brake on or off for this bike.
+@export var skid_enabled: bool = true
+## Slowdown while skidding (m/s per second). A bit gentler than the S
+## brake, since a locked back wheel grips less.
+@export var skid_deceleration: float = 13.0
+## How far the back end slides out at speed (degrees), and the speed
+## (m/s) where it slides the full amount.
+@export var skid_slide_deg: float = 14.0
+@export var skid_full_slide_speed: float = 14.0
+## Side-to-side wiggle of the back end while sliding (degrees, per second).
+@export var skid_wobble_deg: float = 3.0
+@export var skid_wobble_hz: float = 2.2
+## How quickly the slide kicks in and straightens back out.
+@export var skid_response: float = 7.0
+## Tyre streak on the ground: width (m), how long a mark stays before
+## the oldest is reused, and how dark it is.
+@export var skid_marks: bool = true
+@export var skid_mark_width: float = 0.2
+@export var skid_mark_max: int = 240
+@export var skid_mark_color: Color = Color(0.04, 0.04, 0.04, 0.6)
+## Tyre squeal loudness (0..1 of the engine sound) at full slide.
+@export var skid_squeal: float = 0.45
 
 @export_group("Engine pulse")
 ## Beats per second of the body shake at idle and at max_rpm.
@@ -234,9 +265,30 @@ var _cam_base: Vector3
 var _cam_clear: float = 1.0
 var _on_sidewalk: bool = false
 
+## Self-driving for the title screen: while >= 0 the ridden bike holds
+## this speed (m/s) dead straight and ignores the controls.
+var _autopilot_speed: float = -1.0
 var _audio_playback: AudioStreamGeneratorPlayback
 var _audio_phase: float = 0.0
 var _audio_rate: float = 22050.0
+
+## Skid brake state.
+var _skid_held: bool = false
+## 0..1 how hard the back wheel is sliding right now (eased).
+var _skid: float = 0.0
+var _skid_yaw: float = 0.0
+var _skid_side: float = 1.0
+var _skid_time: float = 0.0
+var _rear_wheel_angle: float = 0.0
+var _skid_mark_mat: StandardMaterial3D
+var _skid_mark_mesh: PlaneMesh
+var _skid_mark_nodes: Array[MeshInstance3D] = []
+var _skid_mark_parent: Node3D
+## Last streak point, in _skid_mark_parent's local space (so it rolls
+## along with the street's CylinderTrack).
+var _skid_mark_last: Vector3
+var _skid_mark_has_last: bool = false
+var _squeal_phase: float = 0.0
 
 func _ready() -> void:
 	_steering = _part("Steering")
@@ -356,9 +408,39 @@ func get_throttle() -> float:
 func get_cadence() -> float:
 	return _cadence
 
+## Makes the bike drive itself straight ahead at `speed` m/s, ignoring
+## the controls (title screen). Pass a negative speed to hand the
+## controls back. With snap, it's at that speed right away.
+func set_autopilot(speed: float, snap: bool = false) -> void:
+	_autopilot_speed = speed
+	if speed >= 0.0 and snap:
+		_speed = speed
+		_last_speed = speed
+		_steer = 0.0
+		if _engine_on:
+			_rpm = _cruise_rpm(speed)
+
+func is_on_autopilot() -> bool:
+	return _autopilot_speed >= 0.0
+
+## The camera that follows the bike while it's ridden.
+func get_chase_camera() -> Camera3D:
+	return _camera
+
+func _cruise_rpm(speed: float) -> float:
+	return idle_rpm + (max_rpm - idle_rpm) * clampf(speed / maxf(max_speed, 0.01), 0.0, 1.0)
+
 ## RPM as 0 (idle) .. 1 (max_rpm).
 func get_rpm_fraction() -> float:
 	return clampf((_rpm - idle_rpm) / maxf(max_rpm - idle_rpm, 1.0), 0.0, 1.0)
+
+## True while the rider is holding the skid brake.
+func is_skid_braking() -> bool:
+	return _skid_held
+
+## 0..1 how hard the back wheel is sliding (0 when stopped or not skidding).
+func get_skid_amount() -> float:
+	return _skid * clampf(absf(_speed) / 3.0, 0.0, 1.0)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _ridden:
@@ -371,14 +453,21 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if _parked:
 		return
+	var skid_in := false
 	var throttle_in := 0.0
 	var brake_in := 0.0
 	var steer_in := 0.0
-	if _ridden:
+	if _ridden and _autopilot_speed < 0.0:
 		throttle_in = Input.get_action_strength("forward")
 		brake_in = Input.get_action_strength("backward")
 		steer_in = Input.get_axis("right", "left")
+		skid_in = skid_enabled and Input.is_action_pressed("brake")
+		if skid_in:
+			# A locked back wheel cuts the drive: no throttle, no reverse.
+			throttle_in = 0.0
+			brake_in = 0.0
 	_update_engine(throttle_in, brake_in, delta)
+	_update_skid(skid_in, delta)
 	_update_steering(steer_in, delta)
 	if track and _ridden:
 		_move_on_track(delta)
@@ -398,6 +487,13 @@ func _process(delta: float) -> void:
 func _update_engine(throttle_in: float, brake_in: float, delta: float) -> void:
 	_throttle = move_toward(_throttle, throttle_in if _engine_on else 0.0, 6.0 * delta)
 	var range_rpm := maxf(max_rpm - idle_rpm, 1.0)
+
+	if _autopilot_speed >= 0.0 and _engine_on:
+		# Steady cruise: a bit of throttle, revs matching the road speed.
+		_throttle = move_toward(_throttle, 0.5, 6.0 * delta)
+		_speed = move_toward(_speed, _autopilot_speed, acceleration * delta)
+		_rpm = move_toward(_rpm, _cruise_rpm(_speed), rpm_rise_rate * delta)
+		return
 
 	if _engine_on and _throttle > 0.01 and _speed >= -0.1:
 		# Revs climb, quickly at first and slower near the top.
@@ -425,6 +521,97 @@ func _update_engine(throttle_in: float, brake_in: float, delta: float) -> void:
 
 	if _engine_on and _rpm >= max_rpm - 1.0 and _throttle > 0.9:
 		_rpm = max_rpm - randf() * limiter_flutter
+
+## Space skid brake: scrubs off speed with the back wheel locked, slides
+## the back end out and lays down a tyre streak.
+func _update_skid(skid_in: bool, delta: float) -> void:
+	if skid_in and not _skid_held:
+		# Pick which way the back end kicks out when riding straight.
+		_skid_side = 1.0 if randf() < 0.5 else -1.0
+		_skid_time = 0.0
+	_skid_held = skid_in
+	var moving := absf(_speed) > 0.3
+	if skid_in and is_grounded():
+		_speed = move_toward(_speed, 0.0, skid_deceleration * delta)
+	var sliding := skid_in and is_grounded() and moving
+	_skid = move_toward(_skid, 1.0 if sliding else 0.0, skid_response * delta)
+
+	# Back end slides out: to the outside of the turn when steering,
+	# otherwise to a random side, with a wiggle. Less as it slows.
+	_skid_time += delta
+	var side := signf(_steer) if absf(_steer) > 0.02 else _skid_side
+	var speed_frac := clampf(absf(_speed) / maxf(skid_full_slide_speed, 0.01), 0.0, 1.0)
+	var steer_frac := clampf(absf(_steer) / deg_to_rad(maxf(max_steer_deg, 1.0)), 0.0, 1.0)
+	var yaw_target := deg_to_rad(skid_slide_deg) * side * lerpf(0.5, 1.0, steer_frac) * speed_frac * signf(_speed)
+	yaw_target += deg_to_rad(skid_wobble_deg) * sin(TAU * skid_wobble_hz * _skid_time) * speed_frac
+	yaw_target *= _skid
+	_skid_yaw = lerpf(_skid_yaw, yaw_target, 1.0 - exp(-skid_response * delta))
+
+	if skid_marks and _skid > 0.5 and moving:
+		_lay_skid_mark()
+	else:
+		_skid_mark_has_last = false
+
+## Adds the next piece of tyre streak under the back wheel, joined to
+## the last one.
+func _lay_skid_mark() -> void:
+	if _skid_mark_parent == null or not is_instance_valid(_skid_mark_parent):
+		_skid_mark_parent = track if track else get_parent() as Node3D
+		if _skid_mark_parent == null:
+			return
+	var contact := _tilt.global_transform * Vector3(0.0, 0.0, rear_wheel_z)
+	var query := PhysicsRayQueryParameters3D.create(
+		contact + Vector3.UP * 1.0, contact + Vector3.DOWN * 1.5, ground_mask, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		_skid_mark_has_last = false
+		return
+	var normal: Vector3 = hit.normal
+	var point: Vector3 = hit.position + normal * 0.015
+	var local := _skid_mark_parent.to_local(point)
+	if not _skid_mark_has_last:
+		_skid_mark_last = local
+		_skid_mark_has_last = true
+		return
+	var from := _skid_mark_parent.to_global(_skid_mark_last)
+	var length := from.distance_to(point)
+	if length < 0.25:
+		return
+	if length > 3.0:
+		# Jumped (respawn, teleport): start a fresh streak.
+		_skid_mark_last = local
+		return
+	if _skid_mark_mat == null:
+		_skid_mark_mat = StandardMaterial3D.new()
+		_skid_mark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_skid_mark_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_skid_mark_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_skid_mark_mat.albedo_color = skid_mark_color
+		_skid_mark_mesh = PlaneMesh.new()
+		_skid_mark_mesh.size = Vector2(skid_mark_width, 1.0)
+		_skid_mark_mesh.material = _skid_mark_mat
+	var mark: MeshInstance3D
+	if _skid_mark_nodes.size() >= skid_mark_max:
+		mark = _skid_mark_nodes.pop_front()
+		if not is_instance_valid(mark):
+			mark = null
+	if mark == null:
+		mark = MeshInstance3D.new()
+		mark.name = "SkidMark"
+		mark.mesh = _skid_mark_mesh
+		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if mark.get_parent() != _skid_mark_parent:
+		if mark.get_parent():
+			mark.get_parent().remove_child(mark)
+		_skid_mark_parent.add_child(mark)
+	_skid_mark_nodes.append(mark)
+	# Lay a strip from the last point to this one (a bit longer, so the
+	# pieces overlap without gaps).
+	var z := (point - from) / length
+	var x := normal.cross(z).normalized()
+	var y := z.cross(x)
+	mark.global_transform = Transform3D(Basis(x, y, z * (length + 0.05)), (from + point) * 0.5)
+	_skid_mark_last = local
 
 func _update_steering(steer_in: float, delta: float) -> void:
 	var speed_frac := clampf(absf(_speed) / maxf(max_speed, 0.01), 0.0, 1.0)
@@ -523,8 +710,10 @@ func _update_lean_and_pitch(delta: float) -> void:
 	var k := 1.0 - exp(-pitch_speed * delta)
 	_pitch = lerpf(_pitch, pitch_target, k)
 	_lift = lerpf(_lift, lift_target, k)
-	_tilt.rotation = Vector3(_pitch, 0.0, _lean)
-	_tilt.position = Vector3(0.0, _lift, 0.0)
+	# The skid slide swings the back end out around the front wheel.
+	_tilt.rotation = Vector3(_pitch, _skid_yaw, _lean)
+	var pivot := Vector3(0.0, 0.0, front_wheel_z)
+	_tilt.position = Vector3(0.0, _lift, 0.0) + pivot - Basis(Vector3.UP, _skid_yaw) * pivot
 
 	# Rider's lean from acceleration (smoothed).
 	var accel := (_speed - _last_speed) / maxf(delta, 0.0001)
@@ -547,6 +736,9 @@ func _update_wheels(delta: float) -> void:
 	var radius := wheel_radius * _model.scale.y
 	var turn := _speed / radius * delta
 	_wheel_angle = fposmod(_wheel_angle + turn, TAU)
+	# The back wheel stays locked while the skid brake is held.
+	if not _skid_held:
+		_rear_wheel_angle = fposmod(_rear_wheel_angle + turn, TAU)
 	if not _trainers.is_empty():
 		_trainer_angle = fposmod(_trainer_angle + turn * wheel_radius / trainer_radius, TAU)
 		for t in _trainers:
@@ -565,7 +757,7 @@ func _update_wheels(delta: float) -> void:
 		if _rider_anim and _ridden and _rider_anim.current_animation == ride_animation:
 			_rider_anim.seek(_crank_angle / TAU * _rider_anim.current_animation_length, true)
 	if _wheel_rear:
-		_wheel_rear.rotation.x = _wheel_angle
+		_wheel_rear.rotation.x = _rear_wheel_angle
 	if _wheel_front:
 		_wheel_front.rotation.x = _wheel_angle
 	if _steering:
@@ -718,6 +910,9 @@ func _fill_engine_audio() -> void:
 		return
 	var fire_hz := _rpm / 120.0
 	var volume := 0.35 + 0.4 * _throttle
+	var squeal := skid_squeal * get_skid_amount()
+	# The squeal's pitch drops a little as the bike slows.
+	var squeal_hz := lerpf(700.0, 1150.0, clampf(absf(_speed) / maxf(skid_full_slide_speed, 0.01), 0.0, 1.0))
 	for i in frames:
 		_audio_phase += fire_hz / _audio_rate
 		if _audio_phase > 1000.0:
@@ -736,6 +931,10 @@ func _fill_engine_audio() -> void:
 				+ 0.25 * sin(TAU * _audio_phase * 2.0) \
 				+ randf_range(-0.05, 0.05)
 		s *= volume
+		if squeal > 0.001:
+			_squeal_phase = fposmod(_squeal_phase + squeal_hz / _audio_rate, 1.0)
+			var q := sin(TAU * _squeal_phase) + 0.4 * sin(TAU * _squeal_phase * 2.03)
+			s += squeal * (0.35 * q * randf_range(0.6, 1.0) + 0.25 * randf_range(-1.0, 1.0))
 		_audio_playback.push_frame(Vector2(s, s))
 
 func _part(part_name: String) -> Node3D:

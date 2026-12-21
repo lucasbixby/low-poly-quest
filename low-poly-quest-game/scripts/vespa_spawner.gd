@@ -5,7 +5,8 @@ extends Node
 ##   V   spawn a Vespa in front of you (oldest is removed past max_vespas)
 ##   B   spawn the bicycle (slowest), C the chopper (fastest)
 ##   E   get on the nearest Vespa / get off (only when slow)
-## On the Vespa: W throttle, S brake / reverse, A/D steer, mouse look.
+## On the Vespa: W throttle, S brake / reverse, A/D steer, hold Space to
+## skid to a stop, mouse look.
 ##
 ## The street works differently from the test scene: the player never
 ## moves, the CylinderTrack rolls and shifts under it. So:

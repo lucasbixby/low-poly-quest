@@ -39,6 +39,8 @@
 [ext_resource type="PackedScene" path="res://scenes/props/bushes/bush_shrub.tscn" id="24_6uq48"]
 [ext_resource type="Texture2D" uid="uid://cgva04dgyfs60" path="res://assets/world/videogame_cylinder_road_asphalt_02_diff_2k.jpg" id="24_sidewalktex"]
 [ext_resource type="PackedScene" path="res://scenes/props/bushes/bush_round.tscn" id="25_8ffcc"]
+[ext_resource type="PackedScene" path="res://scenes/props/street_lights/lamp_cobra.tscn" id="26_lampcobra"]
+[ext_resource type="Script" uid="uid://sw4xq848chwq" path="res://scripts/ui/title_screen.gd" id="26_title"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_lpsky"]
 shader = ExtResource("15_lpsky")
@@ -1159,3 +1161,67 @@ track = NodePath("../CylinderTrack")
 vespa_spawner = NodePath("../VespaSpawner")
 house_roots = [NodePath("../CylinderTrack/left_side_houses"), NodePath("../CylinderTrack/right_side_houses")]
 hide_while_inside = [NodePath("../CylinderTrack"), NodePath("../CloudRing"), NodePath("../HorizonLandscape"), NodePath("../CloudBarrier"), NodePath("../DirectionalLight3D"), NodePath("../DistantClouds"), NodePath("../DayNightCycle")]
+
+[node name="StreetLights" type="Node3D" parent="CylinderTrack" unique_id=1849078506]
+
+[node name="StreetLightLeft1" parent="CylinderTrack/StreetLights" unique_id=502993894 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, 1, -0.160398, -0.987052, 0, 0.987052, -0.160398, 0, -26.3, -40.3211, -6.5523)
+
+[node name="StreetLightLeft2" parent="CylinderTrack/StreetLights" unique_id=306207707 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, 1, -0.706928, -0.707286, 0, 0.707286, -0.706928, 0, -26.3, -28.8926, -28.878)
+
+[node name="StreetLightLeft3" parent="CylinderTrack/StreetLights" unique_id=744702425 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, 1, -0.987532, -0.157418, 0, 0.157418, -0.987532, 0, -26.3, -6.4305, -40.3407)
+
+[node name="StreetLightLeft4" parent="CylinderTrack/StreetLights" unique_id=2085121676 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, 1, -0.89198, 0.452075, 0, -0.452075, -0.89198, 0, -26.3, 18.4673, -36.4374)
+
+[node name="StreetLightLeft5" parent="CylinderTrack/StreetLights" unique_id=1527659119 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, 1, -0.429145, 0.903235, 0, -0.903235, -0.429145, 0, -26.3, 36.8972, -17.5306)
+
+[node name="StreetLightLeft6" parent="CylinderTrack/StreetLights" unique_id=1668569557 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, 1, 0.180189, 0.983632, 0, -0.983632, 0.180189, 0, -26.3, 40.1814, 7.3607)
+
+[node name="StreetLightLeft7" parent="CylinderTrack/StreetLights" unique_id=1971767675 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, 1, 0.729738, 0.683727, 0, -0.683727, 0.729738, 0, -26.3, 27.9302, 29.8098)
+
+[node name="StreetLightLeft8" parent="CylinderTrack/StreetLights" unique_id=652633481 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, 1, 0.99481, 0.10175, 0, -0.10175, 0.99481, 0, -26.3, 4.1565, 40.638)
+
+[node name="StreetLightLeft9" parent="CylinderTrack/StreetLights" unique_id=1696436341 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, 1, 0.86874, -0.495269, 0, 0.495269, 0.86874, 0, -26.3, -20.2317, 35.488)
+
+[node name="StreetLightLeft10" parent="CylinderTrack/StreetLights" unique_id=1018014448 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, 1, 0.437349, -0.899292, 0, 0.899292, 0.437349, 0, -26.3, -36.7361, 17.8657)
+
+[node name="StreetLightRight1" parent="CylinderTrack/StreetLights" unique_id=2033399685 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, -1, 0.170177, -0.985413, 0, -0.985413, -0.170177, 0, 26.3, -40.2541, -6.9517)
+
+[node name="StreetLightRight2" parent="CylinderTrack/StreetLights" unique_id=173328673 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, -1, 0.728074, -0.685498, 0, -0.685498, -0.728074, 0, 26.3, -28.0026, -29.7418)
+
+[node name="StreetLightRight3" parent="CylinderTrack/StreetLights" unique_id=1507710922 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, -1, 0.992642, -0.121087, 0, -0.121087, -0.992642, 0, 26.3, -4.9464, -40.5494)
+
+[node name="StreetLightRight4" parent="CylinderTrack/StreetLights" unique_id=416305371 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, -1, 0.868272, 0.496089, 0, 0.496089, -0.868272, 0, 26.3, 20.2652, -35.4689)
+
+[node name="StreetLightRight5" parent="CylinderTrack/StreetLights" unique_id=2000938822 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, -1, 0.38694, 0.922105, 0, 0.922105, -0.38694, 0, 26.3, 37.668, -15.8065)
+
+[node name="StreetLightRight6" parent="CylinderTrack/StreetLights" unique_id=1498972931 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, -1, -0.266278, 0.963896, 0, 0.963896, 0.266278, 0, 26.3, 39.3752, 10.8774)
+
+[node name="StreetLightRight7" parent="CylinderTrack/StreetLights" unique_id=960522118 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, -1, -0.96855, 0.248819, 0, 0.248819, 0.96855, 0, 26.3, 10.1642, 39.5653)
+
+[node name="StreetLightRight8" parent="CylinderTrack/StreetLights" unique_id=1758263189 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, -1, -0.925455, -0.378858, 0, -0.378858, 0.925455, 0, 26.3, -15.4764, 37.8048)
+
+[node name="StreetLightRight9" parent="CylinderTrack/StreetLights" unique_id=1524402057 instance=ExtResource("26_lampcobra")]
+transform = Transform3D(0, 0, -1, -0.508662, -0.860966, 0, -0.860966, 0.508662, 0, 26.3, -35.1705, 20.7788)
+[node name="TitleScreen" type="Node" parent="." unique_id=1730624418 node_paths=PackedStringArray("player", "vespa_spawner", "hide_hud_of")]
+script = ExtResource("26_title")
+player = NodePath("../CharacterBody3D")
+vespa_spawner = NodePath("../VespaSpawner")
+hide_hud_of = [NodePath("../VespaSpawner"), NodePath("../HouseDoors")]

@@ -172,6 +172,11 @@ func get_clock_text() -> String:
 func is_night() -> bool:
 	return _sun_dir.y < 0.0
 
+## How high the sun is, in degrees (negative = below the horizon). Street
+## lights use this to switch on a little before sunset.
+func sun_elevation_degrees() -> float:
+	return rad_to_deg(asin(clampf(_sun_dir.y, -1.0, 1.0)))
+
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint() or paused or day_length_seconds <= 0.0:
 		_place_bodies()
